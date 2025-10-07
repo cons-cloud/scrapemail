@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>HyperEmail Scraper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="popup-body">
+  <div class="container">
+    <h2>HyperEmail Scraper</h2>
+    <div class="buttons">
+      <button id="mairie" class="primary">Scraper Mairie</button>
+      <button id="autres" class="secondary">Scraper Autres</button>
+      <button id="stopScrap" class="stop" style="display:none">Arrêter le scraping</button>
+    </div>
+    <div id="status"></div>
+
+    <hr>
+    <h4>Envoi</h4>
+    <div class="form-row">
+      <input id="sujet" placeholder="Sujet" value="Demande de parrainage pour l'élection présidentielle" />
+    </div>
+    <div class="form-row">
+      <textarea id="message" placeholder="Message (optionnel)" rows="8">À l'attention de Monsieur le Maire
+
+Monsieur le Maire,
+
+Je vous adresse cette lettre dans le cadre de ma candidature à l'élection présidentielle de 2027, en sollicitant votre parrainage tel que prévu par la loi.
+
+Ma démarche repose sur un engagement fort : lutter contre les injustices sociales, économiques et humaines qui affectent notre société. Il est temps de redonner à chaque homme sa dignité, sa place et ses droits fondamentaux.
+
+Ce parrainage ne constitue pas un soutien politique, mais un acte démocratique permettant le pluralisme et l'expression citoyenne. Je serais honoré de pouvoir compter sur votre signature pour porter cette voix jusqu'au peuple français.
+
+Je reste à votre disposition pour vous transmettre davantage d'informations ou échanger sur cette initiative.
+
+Veuillez agréer, Monsieur le Maire, l'expression de mes salutations respectueuses.
+
+Imam Coban</textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="uploadSendBtn">Uploader & Envoyer</button>
+      <button id="downloadBtn">Télécharger CSV</button>
+    </div>
+    <div class="form-row" style="align-items:center;margin-top:8px">
+      <div class="file-picker">
+        <button id="selectCsvBtn" type="button" class="btn-outline">Choisir un CSV local</button>
+        <span id="selectedCsvName" class="muted">Aucun fichier</span>
+        <input type="file" id="csvLocal" accept=".csv" style="display:none" />
+      </div>
+    </div>
+    <div class="form-row" style="margin-top:8px;flex-direction:column">
+      <label for="domains">Domaines pour "Autres" (séparés par virgule)</label>
+      <textarea id="domains" rows="2" placeholder="Ex: .gouv.fr, .justice.fr, .exemple.fr"></textarea>
+      <small class="hint">Laissez vide pour utiliser la liste par défaut (.gouv.fr, .justice.fr).</small>
+    </div>
+    <hr>
+    <h4>Listes enregistrées</h4>
+    <div id="serverLists" style="max-height:200px;overflow:auto;padding:6px;border:1px solid #ddd;border-radius:6px;background:#fff"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

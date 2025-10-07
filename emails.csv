@@ -1,0 +1,4 @@
+email,nom,sujet,message
+jean.dupont@example.com,Jean Dupont,Bienvenue sur notre plateforme,"Bonjour Jean, nous sommes ravis de vous accueillir !"
+marie.martin@example.com,Marie Martin,Confirmation de votre inscription,"Bonjour Marie, votre inscription a été confirmée avec succès."
+pierre.bernard@example.com,Pierre Bernard,Mise à jour importante,"Bonjour Pierre, nous avons une mise à jour importante à partager avec vous."

@@ -1,0 +1,48 @@
+{
+  "name": "hyperemail",
+  "version": "1.0.0",
+  "description": "Application web pour l'envoi automatique d'emails personnalisés",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "dev:dotenv": "node -r dotenv/config server.js",
+    "worker": "node tools/worker_send_pending.js",
+    "cli": "node index.js",
+    "send:csv": "node tools/send_from_csv.js",
+    "migrate": "node tools/migrate.js",
+    "docker:build": "docker build -t hyperemail:latest .",
+    "docker:up": "docker-compose up --build",
+    "docker:down": "docker-compose down",
+    "test": "jest --runInBand"
+  },
+  "keywords": [
+    "email",
+    "automation",
+    "nodemailer",
+    "csv"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "jose": "^5.2.0",
+    "dotenv": "^16.0.0",
+    "@supabase/supabase-js": "^2.30.0",
+    "axios": "^1.6.0",
+    "serverless-http": "^3.0.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "csv-parser": "^3.2.0",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.0",
+    "nodemailer": "^7.0.6",
+    "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0",
+    "supertest": "^6.3.0"
+  }
+}

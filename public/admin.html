@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin - HyperEmail</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="logo"><i class="fas fa-tools"></i><h1>Administration</h1></div>
+        <div>
+          <button id="logoutBtn" class="btn btn-secondary">Déconnexion</button>
+        </div>
+      </div>
+      <p class="subtitle">Gestion des utilisateurs et logs</p>
+    </header>
+
+    <main class="main-content">
+      <section class="card" id="usersSection">
+        <div class="card-header"><i class="fas fa-users"></i><h2>Utilisateurs</h2></div>
+        <div class="card-body"><div id="usersList">Chargement...</div></div>
+      </section>
+
+      <section class="card" id="logsSection">
+        <div class="card-header"><i class="fas fa-clipboard-list"></i><h2>Logs d'envoi (récents)</h2></div>
+        <div class="card-body"><div id="logsList">Chargement...</div></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
