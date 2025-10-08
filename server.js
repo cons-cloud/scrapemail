@@ -17,7 +17,7 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || process.env.RAILWAY_PORT || 3001;
 const MAX_RECIPIENTS = parseInt(process.env.MAX_RECIPIENTS || '100000', 10);
 const cookieParser = require('cookie-parser');
 app.use(cookieParser());
@@ -967,9 +967,21 @@ module.exports = app;
 
 // Start the server if this file is run directly
 if (require.main === module) {
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
         console.log(`Server URL: http://localhost:${PORT}`);
+    }).on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            // Si le port est déjà utilisé, essayer un autre port
+            console.log(`Port ${PORT} déjà utilisé, tentative avec un autre port...`);
+            const newPort = parseInt(PORT) + 1;
+            app.listen(newPort, () => {
+                console.log(`Server running on port ${newPort}`);
+                console.log(`Server URL: http://localhost:${newPort}`);
+            });
+        } else {
+            console.error('Erreur lors du démarrage du serveur:', err);
+        }
     });
 }
 
