@@ -967,15 +967,29 @@ module.exports = app;
 
 // Start the server if this file is run directly
 if (require.main === module) {
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
         console.log(`Server running on port ${PORT}`);
-        console.log(`Server URL: http://localhost:${PORT}`);
+        
+        // Déterminer l'URL du serveur en fonction de l'environnement
+        const isRailway = process.env.RAILWAY_STATIC_URL || process.env.RAILWAY_PUBLIC_DOMAIN;
+        if (isRailway) {
+            console.log(`Railway detected! Your app should be available at:`);
+            if (process.env.RAILWAY_STATIC_URL) {
+                console.log(`- ${process.env.RAILWAY_STATIC_URL}`);
+            }
+            if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+                console.log(`- https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
+            }
+            console.log(`If you don't see a URL, check your Railway dashboard.`);
+        } else {
+            console.log(`Server URL: http://localhost:${PORT}`);
+        }
     }).on('error', (err) => {
         if (err.code === 'EADDRINUSE') {
             // Si le port est déjà utilisé, essayer un autre port
             console.log(`Port ${PORT} déjà utilisé, tentative avec un autre port...`);
             const newPort = parseInt(PORT) + 1;
-            app.listen(newPort, () => {
+            app.listen(newPort, '0.0.0.0', () => {
                 console.log(`Server running on port ${newPort}`);
                 console.log(`Server URL: http://localhost:${newPort}`);
             });
