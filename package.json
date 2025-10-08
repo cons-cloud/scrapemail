@@ -14,7 +14,8 @@
     "docker:build": "docker build -t hyperemail:latest .",
     "docker:up": "docker-compose up --build",
     "docker:down": "docker-compose down",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "railway": "node server.js"
   },
   "keywords": [
     "email",
