@@ -17,7 +17,7 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 const app = express();
-const PORT = process.env.PORT || process.env.RAILWAY_PORT || 3001;
+const PORT = process.env.PORT || 3001;
 const MAX_RECIPIENTS = parseInt(process.env.MAX_RECIPIENTS || '100000', 10);
 const cookieParser = require('cookie-parser');
 app.use(cookieParser());
@@ -94,6 +94,11 @@ app.use(express.static('public', {
 }));
 
 // Minimal config endpoint to expose Supabase config to frontend
+// Endpoint de santé pour vérifier la connexion
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', message: 'Server is running' });
+});
+
 app.get('/config', (req, res) => {
     res.json({
         supabaseUrl: process.env.SUPABASE_URL || null,
@@ -964,40 +969,6 @@ module.exports = app;
         console.error('Erreur lors de la création de l\'admin:', err && err.message);
     }
 })();
-
-// Start the server if this file is run directly
-if (require.main === module) {
-    const server = app.listen(PORT, '0.0.0.0', () => {
-        console.log(`Server running on port ${PORT}`);
-        
-        // Déterminer l'URL du serveur en fonction de l'environnement
-        const isRailway = process.env.RAILWAY_STATIC_URL || process.env.RAILWAY_PUBLIC_DOMAIN;
-        if (isRailway) {
-            console.log(`Railway detected! Your app should be available at:`);
-            if (process.env.RAILWAY_STATIC_URL) {
-                console.log(`- ${process.env.RAILWAY_STATIC_URL}`);
-            }
-            if (process.env.RAILWAY_PUBLIC_DOMAIN) {
-                console.log(`- https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
-            }
-            console.log(`If you don't see a URL, check your Railway dashboard.`);
-        } else {
-            console.log(`Server URL: http://localhost:${PORT}`);
-        }
-    }).on('error', (err) => {
-        if (err.code === 'EADDRINUSE') {
-            // Si le port est déjà utilisé, essayer un autre port
-            console.log(`Port ${PORT} déjà utilisé, tentative avec un autre port...`);
-            const newPort = parseInt(PORT) + 1;
-            app.listen(newPort, '0.0.0.0', () => {
-                console.log(`Server running on port ${newPort}`);
-                console.log(`Server URL: http://localhost:${newPort}`);
-            });
-        } else {
-            console.error('Erreur lors du démarrage du serveur:', err);
-        }
-    });
-}
 
 // Export the application
 module.exports = app;
