@@ -1,6 +1,7 @@
 // Load .env in development
 try { require('dotenv').config(); } catch (e) { }
 const express = require('express');
+module.exports = app;
 const nodemailer = require('nodemailer');
 const path = require('path');
 const cors = require('cors');
