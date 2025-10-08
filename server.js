@@ -965,5 +965,13 @@ module.exports = app;
     }
 })();
 
+// Start the server if this file is run directly
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`Server URL: http://localhost:${PORT}`);
+    });
+}
+
 // Export the application
 module.exports = app;
