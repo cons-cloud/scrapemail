@@ -25,7 +25,7 @@ const serverListsEl = document.getElementById('serverLists');
 async function loadServerLists() {
   if (!serverListsEl) return;
   try {
-    const resp = await fetch('http://localhost:3000/api/pending-lists', { headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const resp = await fetch('http://localhost:3001/api/pending-lists', { headers: { 'x-api-key': INTERNAL_API_KEY } });
     const j = await resp.json();
     if (!j.success) { serverListsEl.innerHTML = '<em>Erreur chargement listes</em>'; return; }
     const lists = j.lists || [];
@@ -51,7 +51,7 @@ async function loadServerLists() {
 
 async function downloadList(id, fallbackName) {
   try {
-    const resp = await fetch(`http://localhost:3000/api/pending-list/${id}/download`, { headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const resp = await fetch(`http://localhost:3001/api/pending-list/${id}/download`, { headers: { 'x-api-key': INTERNAL_API_KEY } });
     if (!resp.ok) { statusEl.textContent = 'Erreur téléchargement'; return; }
     const blob = await resp.blob();
     const url = URL.createObjectURL(blob);
@@ -62,7 +62,7 @@ async function downloadList(id, fallbackName) {
 async function deleteList(id) {
   if (!confirm('Supprimer cette liste ? Cette action est irréversible.')) return;
   try {
-    const resp = await fetch(`http://localhost:3000/api/pending-list/${id}`, { method: 'DELETE', headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const resp = await fetch(`http://localhost:3001/api/pending-list/${id}`, { method: 'DELETE', headers: { 'x-api-key': INTERNAL_API_KEY } });
     const j = await resp.json();
     if (j.success) { statusEl.textContent = 'Liste supprimée'; loadServerLists(); }
     else statusEl.textContent = 'Erreur suppression';
@@ -147,7 +147,7 @@ async function runScrape(mode){
 
       if (authToken) {
         const rows = data.map(d => ({ email: d.email, phone: d.phone||'', address: d.address||'', source: d.source||'', nom: d.nom||'' }));
-        fetch('http://localhost:3000/api/pending-list', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ mode, name: filename, rows }) })
+        fetch('http://localhost:3001/api/pending-list', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ mode, name: filename, rows }) })
           .then(r => r.json())
           .then(j => {
             if (j.success) {
@@ -155,7 +155,7 @@ async function runScrape(mode){
               if (j.listId) {
                 statusEl.textContent = `📤 Liste créée (ID: ${j.listId}). Envoi des emails...`;
                 // Déclencher l'envoi en masse
-                return fetch('http://localhost:3000/api/bulk-send', {
+                return fetch('http://localhost:3001/api/bulk-send', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
                   body: JSON.stringify({
@@ -327,7 +327,7 @@ uploadSendBtn.addEventListener('click', async () => {
     try {
       const headers = { 'Content-Type': 'application/json', 'x-api-key': INTERNAL_API_KEY };
       if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-      const resp = await fetch('http://localhost:3000/api/bulk-send', { method: 'POST', headers, body: JSON.stringify(payload) });
+      const resp = await fetch('http://localhost:3001/api/bulk-send', { method: 'POST', headers, body: JSON.stringify(payload) });
       const result = await resp.json();
       if (result.success) statusEl.textContent = `Envoi terminé: ${result.results.length} tentatives`;
       else statusEl.textContent = 'Erreur serveur: ' + (result.error || 'inconnue');

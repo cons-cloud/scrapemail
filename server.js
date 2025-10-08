@@ -1,7 +1,6 @@
 // Load .env in development
 try { require('dotenv').config(); } catch (e) { }
 const express = require('express');
-module.exports = app;
 const nodemailer = require('nodemailer');
 const path = require('path');
 const cors = require('cors');
@@ -18,7 +17,7 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 const MAX_RECIPIENTS = parseInt(process.env.MAX_RECIPIENTS || '100000', 10);
 const cookieParser = require('cookie-parser');
 app.use(cookieParser());
@@ -80,12 +79,11 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key'],
 }));
 app.use(express.json({ limit: '10mb' }));
-// Protect the main application page: require auth for root and index.html
+// Accès direct à l'interface principale sans authentification
 app.use(async (req, res, next) => {
-    // Allow disabling auth for main page via env flag
-    if (process.env.DISABLE_AUTH === '1') return next();
+    // Accès autorisé sans authentification
     if (req.path === '/' || req.path === '/index.html') {
-        return requireSiteAuth(req, res, next);
+        return next();
     }
     next();
 });
@@ -189,14 +187,12 @@ app.post('/auth/logout', async (req, res) => {
 });
 
 app.get('/', async (req, res, next) => {
-    if (process.env.DISABLE_AUTH === '1') {
-        return res.sendFile(path.join(__dirname, 'public', 'index.html'));
-    }
-    return requireSiteAuth(req, res, next);
+    // Accès direct à l'interface principale sans authentification
+    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
-
+// Redirection de la page login vers la page principale
 app.get('/login', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'login.html'));
+    res.redirect('/');
 });
 
 // Auth endpoints
@@ -968,3 +964,6 @@ module.exports = app;
         console.error('Erreur lors de la création de l\'admin:', err && err.message);
     }
 })();
+
+// Export the application
+module.exports = app;
