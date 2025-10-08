@@ -3,6 +3,7 @@ const sujetEl = document.getElementById('sujet');
 const messageEl = document.getElementById('message');
 // API key handled internally
 const INTERNAL_API_KEY = 'HYPEREMAIL123';
+const INTERNAL_JWT_SECRET = '123HYPEREMAIL';
 const uploadSendBtn = document.getElementById('uploadSendBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const csvLocalEl = document.getElementById('csvLocal');
