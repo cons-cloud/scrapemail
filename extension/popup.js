@@ -10,6 +10,68 @@ const csvLocalEl = document.getElementById('csvLocal');
 const selectCsvBtn = document.getElementById('selectCsvBtn');
 const selectedCsvName = document.getElementById('selectedCsvName');
 const stopScrapBtn = document.getElementById('stopScrap');
+const serverSelectEl = document.getElementById('serverSelect');
+const connectionStatusEl = document.getElementById('connectionStatus');
+
+// URLs des serveurs
+const SERVER_URLS = {
+  local: 'http://localhost:3000',
+  railway: 'https://emailhyper-production.up.railway.app'
+};
+
+// Fonction pour obtenir l'URL du serveur actuel
+function getServerUrl() {
+  return SERVER_URLS[serverSelectEl.value] || SERVER_URLS.local;
+}
+
+// Vérifier la connexion au serveur sélectionné
+async function checkServerConnection() {
+  const serverUrl = getServerUrl();
+  connectionStatusEl.textContent = "Vérification...";
+  connectionStatusEl.style.color = "orange";
+  
+  try {
+    const response = await fetch(`${serverUrl}/api/health`, { 
+      method: 'GET',
+      headers: { 'x-api-key': INTERNAL_API_KEY }
+    });
+    
+    if (response.ok) {
+      connectionStatusEl.textContent = "Connecté";
+      connectionStatusEl.style.color = "green";
+      return true;
+    } else {
+      connectionStatusEl.textContent = "Non connecté";
+      connectionStatusEl.style.color = "red";
+      return false;
+    }
+  } catch (error) {
+    connectionStatusEl.textContent = "Erreur de connexion";
+    connectionStatusEl.style.color = "red";
+    console.error("Erreur de connexion:", error);
+    return false;
+  }
+}
+
+// Événement de changement de serveur
+if (serverSelectEl) {
+  serverSelectEl.addEventListener('change', checkServerConnection);
+  
+  // Charger la préférence de serveur depuis le stockage local
+  chrome.storage.local.get(['serverPreference'], function(result) {
+    if (result.serverPreference) {
+      serverSelectEl.value = result.serverPreference;
+    }
+    // Vérifier la connexion au démarrage
+    checkServerConnection();
+  });
+  
+  // Sauvegarder la préférence de serveur
+  serverSelectEl.addEventListener('change', function() {
+    chrome.storage.local.set({serverPreference: serverSelectEl.value});
+  });
+}
+
 console.log('Stop button found:', stopScrapBtn);
 // Better CSV picker UX
 if (selectCsvBtn && csvLocalEl && selectedCsvName) {
@@ -25,7 +87,8 @@ const serverListsEl = document.getElementById('serverLists');
 async function loadServerLists() {
   if (!serverListsEl) return;
   try {
-    const resp = await fetch('http://localhost:3001/api/pending-lists', { headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const serverUrl = getServerUrl();
+    const resp = await fetch(`${serverUrl}/api/pending-lists`, { headers: { 'x-api-key': INTERNAL_API_KEY } });
     const j = await resp.json();
     if (!j.success) { serverListsEl.innerHTML = '<em>Erreur chargement listes</em>'; return; }
     const lists = j.lists || [];
@@ -51,7 +114,8 @@ async function loadServerLists() {
 
 async function downloadList(id, fallbackName) {
   try {
-    const resp = await fetch(`http://localhost:3001/api/pending-list/${id}/download`, { headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const serverUrl = getServerUrl();
+    const resp = await fetch(`${serverUrl}/api/pending-list/${id}/download`, { headers: { 'x-api-key': INTERNAL_API_KEY } });
     if (!resp.ok) { statusEl.textContent = 'Erreur téléchargement'; return; }
     const blob = await resp.blob();
     const url = URL.createObjectURL(blob);
@@ -62,7 +126,8 @@ async function downloadList(id, fallbackName) {
 async function deleteList(id) {
   if (!confirm('Supprimer cette liste ? Cette action est irréversible.')) return;
   try {
-    const resp = await fetch(`http://localhost:3001/api/pending-list/${id}`, { method: 'DELETE', headers: { 'x-api-key': INTERNAL_API_KEY } });
+    const serverUrl = getServerUrl();
+    const resp = await fetch(`${serverUrl}/api/pending-list/${id}`, { method: 'DELETE', headers: { 'x-api-key': INTERNAL_API_KEY } });
     const j = await resp.json();
     if (j.success) { statusEl.textContent = 'Liste supprimée'; loadServerLists(); }
     else statusEl.textContent = 'Erreur suppression';
@@ -147,7 +212,8 @@ async function runScrape(mode){
 
       if (authToken) {
         const rows = data.map(d => ({ email: d.email, phone: d.phone||'', address: d.address||'', source: d.source||'', nom: d.nom||'' }));
-        fetch('http://localhost:3001/api/pending-list', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ mode, name: filename, rows }) })
+        const serverUrl = getServerUrl();
+        fetch(`${serverUrl}/api/pending-list`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken }, body: JSON.stringify({ mode, name: filename, rows }) })
           .then(r => r.json())
           .then(j => {
             if (j.success) {
@@ -155,7 +221,7 @@ async function runScrape(mode){
               if (j.listId) {
                 statusEl.textContent = `📤 Liste créée (ID: ${j.listId}). Envoi des emails...`;
                 // Déclencher l'envoi en masse
-                return fetch('http://localhost:3001/api/bulk-send', {
+                return fetch(`${serverUrl}/api/bulk-send`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
                   body: JSON.stringify({
@@ -325,9 +391,10 @@ uploadSendBtn.addEventListener('click', async () => {
     };
 
     try {
+      const serverUrl = getServerUrl();
       const headers = { 'Content-Type': 'application/json', 'x-api-key': INTERNAL_API_KEY };
       if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-      const resp = await fetch('http://localhost:3001/api/bulk-send', { method: 'POST', headers, body: JSON.stringify(payload) });
+      const resp = await fetch(`${serverUrl}/api/bulk-send`, { method: 'POST', headers, body: JSON.stringify(payload) });
       const result = await resp.json();
       if (result.success) statusEl.textContent = `Envoi terminé: ${result.results.length} tentatives`;
       else statusEl.textContent = 'Erreur serveur: ' + (result.error || 'inconnue');

@@ -9,6 +9,14 @@
 <body class="popup-body">
   <div class="container">
     <h2>HyperEmail Scraper</h2>
+    <div class="server-selector" style="margin-bottom: 10px; display: flex; align-items: center;">
+      <label for="serverSelect" style="margin-right: 10px;">Serveur:</label>
+      <select id="serverSelect" style="flex-grow: 1; padding: 5px;">
+        <option value="local">Local (http://localhost:3000)</option>
+        <option value="railway">En ligne (Railway)</option>
+      </select>
+      <span id="connectionStatus" style="margin-left: 10px; font-size: 12px;"></span>
+    </div>
     <div class="buttons">
       <button id="mairie" class="primary">Scraper Mairie</button>
       <button id="autres" class="secondary">Scraper Autres</button>
