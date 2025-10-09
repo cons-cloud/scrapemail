@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-site-verification" content="1ZhONTySyAt-TCh5tW1i7_hKMEST9mTtsoeUlKFBuZc" />
+    <title>Contact - HyperEmail</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-envelope"></i>
+                <h1>Contactez-nous</h1>
+            </div>
+            <p class="subtitle">HyperEmail - Nous sommes là pour vous aider</p>
+        </header>
+
+        <main class="main-content">
+            <section class="card">
+                <div class="card-header">
+                    <i class="fas fa-address-card"></i>
+                    <h2>Informations de contact</h2>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; gap: 30px; max-width: 600px; margin: 0 auto;">
+                        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-color); border-radius: 10px;">
+                            <div style="font-size: 40px; color: var(--primary-color);">
+                                <i class="fas fa-envelope-open-text"></i>
+                            </div>
+                            <div>
+                                <h3 style="margin-bottom: 5px; color: var(--primary-color);">Email</h3>
+                                <a href="mailto:webconsulting66@gmail.com" style="color: var(--text-color); text-decoration: none; font-size: 18px;">
+                                    webconsulting66@gmail.com
+                                </a>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-color); border-radius: 10px;">
+                            <div style="font-size: 40px; color: var(--success-color);">
+                                <i class="fas fa-phone-alt"></i>
+                            </div>
+                            <div>
+                                <h3 style="margin-bottom: 5px; color: var(--success-color);">Téléphone</h3>
+                                <a href="tel:+212600989761" style="color: var(--text-color); text-decoration: none; font-size: 18px;">
+                                    +212 600 989 761
+                                </a>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-color); border-radius: 10px;">
+                            <div style="font-size: 40px; color: var(--secondary-color);">
+                                <i class="fas fa-globe"></i>
+                            </div>
+                            <div>
+                                <h3 style="margin-bottom: 5px; color: var(--secondary-color);">Site Web</h3>
+                                <a href="https://webconsulting.vercel.app" target="_blank" rel="noopener noreferrer" style="color: var(--text-color); text-decoration: none; font-size: 18px;">
+                                    webconsulting.vercel.app
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <i class="fas fa-paper-plane"></i>
+                    <h2>Envoyez-nous un message</h2>
+                </div>
+                <div class="card-body">
+                    <form id="contactForm" style="max-width: 600px; margin: 0 auto;">
+                        <div class="form-group">
+                            <label for="name"><i class="fas fa-user"></i> Nom</label>
+                            <input type="text" id="name" required placeholder="Votre nom complet">
+                        </div>
+                        <div class="form-group">
+                            <label for="email"><i class="fas fa-envelope"></i> Email</label>
+                            <input type="email" id="email" required placeholder="votre@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="subject"><i class="fas fa-heading"></i> Sujet</label>
+                            <input type="text" id="subject" required placeholder="Sujet de votre message">
+                        </div>
+                        <div class="form-group">
+                            <label for="message"><i class="fas fa-comment-alt"></i> Message</label>
+                            <textarea id="message" rows="6" required placeholder="Votre message..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            <i class="fas fa-paper-plane"></i> Envoyer le message
+                        </button>
+                        <div id="formStatus" style="margin-top: 15px; text-align: center;"></div>
+                    </form>
+                </div>
+            </section>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="index.html" class="btn btn-secondary"><i class="fas fa-home"></i> Retour à l'accueil</a>
+                <a href="support.html" class="btn btn-secondary" style="margin-left: 10px;"><i class="fas fa-life-ring"></i> Assistance</a>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p><i class="fas fa-copyright"></i> 2025 <a href="https://webconsulting.vercel.app" target="_blank" rel="noopener noreferrer">WebConsulting</a> - Tous droits réservés</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formStatus = document.getElementById('formStatus');
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const subject = document.getElementById('subject').value;
+            const message = document.getElementById('message').value;
+            
+            const mailtoLink = `mailto:webconsulting66@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Nom: ${name}\nEmail: ${email}\n\nMessage:\n${message}`)}`;
+            window.location.href = mailtoLink;
+            
+            formStatus.innerHTML = '<p style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Votre client email va s\'ouvrir...</p>';
+        });
+    </script>
+</body>
+</html>
