@@ -479,28 +479,8 @@ app.post('/api/send-email', emailLimiter, async (req, res) => {
 
 // API pour envoi en masse à partir d'un CSV ou d'un tableau JSON
 app.post('/api/bulk-send', emailLimiter, async (req, res) => {
-    // Auth: prefer JWT token (Authorization: Bearer <token>)
-    const authHeader = req.headers.authorization || '';
-    const cookieToken = req.cookies && req.cookies.hyperemail_token;
+    // Authentification désactivée : tout le monde peut envoyer
     let user = null;
-    const tokenToUse = (authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) || cookieToken;
-    if (tokenToUse) {
-        try {
-            const payload = jwt.verify(tokenToUse, process.env.JWT_SECRET || 'change-me');
-            user = await db.getUserById(payload.sub);
-        } catch (err) {
-            return res.status(401).json({ success: false, error: 'Token invalide' });
-        }
-    } else if (process.env.API_KEY) {
-        // Fallback: API key in header x-api-key (backwards compatibility)
-        const provided = req.headers['x-api-key'];
-        if (!provided || provided !== process.env.API_KEY) {
-            return res.status(401).json({ success: false, error: 'Clé API manquante ou invalide' });
-        }
-        // user stays null (anonymous usage limited by env quotas)
-    } else {
-        return res.status(401).json({ success: false, error: 'Authentification requise' });
-    }
     
     // Compteurs pour le rapport
     let totalEmails = 0;
@@ -540,17 +520,42 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
         return res.status(400).json({ success: false, error: 'Aucun destinataire fourni' });
     }
 
-    // Validate emails
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const validRecipients = recipients.filter(r => r.email && emailRegex.test(r.email));
+        // Validate emails
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        let validRecipients = recipients.filter(r => r.email && emailRegex.test(r.email));
 
-    if (validRecipients.length === 0) {
-        return res.status(400).json({ success: false, error: 'Aucun email valide trouvé parmi les destinataires' });
-    }
+        // Vérification pour n'envoyer qu'une seule fois à chaque adresse
+        if (process.env.DATABASE_URL) {
+            // Postgres
+            const { Client } = require('pg');
+            const client = new Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+            await client.connect();
+            const emails = validRecipients.map(r => r.email);
+            const query = `SELECT recipient_email FROM send_logs WHERE recipient_email = ANY($1)`;
+            const result = await client.query(query, [emails]);
+            const alreadySent = new Set(result.rows.map(row => row.recipient_email));
+            validRecipients = validRecipients.filter(r => !alreadySent.has(r.email));
+            await client.end();
+        } else {
+            // SQLite
+            const localDb = require('better-sqlite3')(require('path').join(__dirname, 'data', 'hyperemail.db'));
+            const emails = validRecipients.map(r => r.email);
+            const alreadySent = new Set();
+            emails.forEach(email => {
+                const stmt = localDb.prepare('SELECT 1 FROM send_logs WHERE recipient_email = ? LIMIT 1');
+                const res = stmt.get(email);
+                if (res) alreadySent.add(email);
+            });
+            validRecipients = validRecipients.filter(r => !alreadySent.has(r.email));
+        }
+
+        if (validRecipients.length === 0) {
+                return res.status(400).json({ success: false, error: 'Aucun email valide à envoyer (déjà envoyé à toutes ces adresses)' });
+        }
     
         if (validRecipients.length > MAX_RECIPIENTS) {
-            // reject overly large requests to avoid accidental huge sends
-            return res.status(413).json({ success: false, error: `Nombre de destinataires trop important (${validRecipients.length}). La limite est de ${MAX_RECIPIENTS}.` });
+                // reject overly large requests to avoid accidental huge sends
+                return res.status(413).json({ success: false, error: `Nombre de destinataires trop important (${validRecipients.length}). La limite est de ${MAX_RECIPIENTS}.` });
         }
 
     try {

@@ -1,3 +1,22 @@
+// --- Notification popup/toast ---
+function showNotification(message, type = 'info', duration = 4000) {
+    let notif = document.createElement('div');
+    notif.className = 'hyperemail-toast ' + type;
+    notif.textContent = message;
+    notif.style.position = 'fixed';
+    notif.style.bottom = '30px';
+    notif.style.right = '30px';
+    notif.style.zIndex = '9999';
+    notif.style.background = type === 'success' ? '#4caf50' : type === 'error' ? '#f44336' : '#333';
+    notif.style.color = '#fff';
+    notif.style.padding = '16px 24px';
+    notif.style.borderRadius = '8px';
+    notif.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+    notif.style.fontSize = '1rem';
+    notif.style.opacity = '0.95';
+    document.body.appendChild(notif);
+    setTimeout(() => { notif.remove(); }, duration);
+}
 // État de l'application
 let csvData = [];
 let config = {
@@ -126,6 +145,17 @@ async function loadStoredCsvs() {
                     const res = await r.json();
                     if (res.success) { showNotification('Liste supprimée', 'success'); loadStoredCsvs(); }
                     else showNotification('Erreur suppression', 'error');
+// Exemple d'intégration pour l'envoi d'emails (à placer après l'envoi ou dans la gestion du résultat)
+function handleSendResult(sendResult, totalScraped) {
+    if (sendResult && sendResult.summary) {
+        const sent = sendResult.summary.sent;
+        const failed = sendResult.summary.failed;
+        const successRate = sendResult.summary.successRate || 0;
+        const estimatedTime = sendResult.summary.estimatedTime || 0;
+        showNotification(`Scrap terminé : ${totalScraped} emails trouvés, ${sent} envoyés !`, 'success');
+        if (failed > 0) showNotification(`${failed} échecs d'envoi.`, 'error');
+    }
+}
                 });
                 actions.appendChild(dl); actions.appendChild(del);
                 row.appendChild(left); row.appendChild(actions);

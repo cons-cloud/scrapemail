@@ -1,3 +1,22 @@
+// --- Notification popup/toast ---
+function showNotification(message, type = 'info', duration = 4000) {
+  let notif = document.createElement('div');
+  notif.className = 'hyperemail-toast ' + type;
+  notif.textContent = message;
+  notif.style.position = 'fixed';
+  notif.style.bottom = '30px';
+  notif.style.right = '30px';
+  notif.style.zIndex = '9999';
+  notif.style.background = type === 'success' ? '#4caf50' : type === 'error' ? '#f44336' : '#333';
+  notif.style.color = '#fff';
+  notif.style.padding = '16px 24px';
+  notif.style.borderRadius = '8px';
+  notif.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+  notif.style.fontSize = '1rem';
+  notif.style.opacity = '0.95';
+  document.body.appendChild(notif);
+  setTimeout(() => { notif.remove(); }, duration);
+}
 const statusEl = document.getElementById('status');
 const sujetEl = document.getElementById('sujet');
 const messageEl = document.getElementById('message');
