@@ -114,19 +114,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   // Envoi automatique à l'application
   if (dataToSend.length > 0) {
-    fetch('https://votre-app-url/api/bulk-send', {
+    fetch('http://localhost:3001/api/pending-list', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
-        // Ajouter un token d'authentification si nécessaire
+        'Content-Type': 'application/json',
+        'x-api-key': 'HYPEREMAIL123'
       },
       body: JSON.stringify({
-        config: {
-          emailUser: 'francedemocratie2@gmail.com',
-          sujet: "Demande de parrainage pour l’élection présidentielle",
-          messageText: `IMAM COBAN\n\nRoute Château neuf, 26320, Saint- Marcel de Valence\n\nTel: 0033607517416                Email : francedemocratie26gmail.com\n\nSite officiel : https://présidentielle2027.com\n\nObjet : Demande de parrainage pour l’élection présidentielle\n\nÀ l’attention de Monsieur le Maire\nMonsieur le Maire,\n\nJe vous adresse cette lettre dans le cadre de ma candidature à l’élection présidentielle de 2027,en sollicitant votre parrainage tel que prévu par la loi.\n\nMa démarche repose sur un engagement fort : lutter contre les injustices sociales, économiques et humaines qui affectent notre société. Il est temps de redonner à chaque homme sa dignité, sa place et ses droits fondamentaux.\n\nCe parrainage ne constitue pas un soutien politique, mais un acte démocratique permettant le pluralisme et l’expression citoyenne. Je serais honoré de pouvoir compter sur votre signature pour porter cette voix jusqu’au peuple français.\n\nJe reste à votre disposition pour vous transmettre davantage d’informations ou échanger sur cette initiative.\n\nVeuillez agréer, Monsieur le Maire, l’expression de mes salutations respectueuses.\n\nImam Coban`
-        },
-        recipients: dataToSend.map(row => ({ email: row.email, messageText: undefined }))
+        mode: mode,
+        name: 'Scraping ' + new Date().toLocaleString(),
+        rows: dataToSend
       })
     }).then(r => r.json()).then(resp => {
       // Optionnel : afficher le résultat ou log
