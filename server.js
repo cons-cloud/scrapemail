@@ -17,10 +17,20 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 const app = express();
+const server = require('http').createServer(app);
+const io = require('socket.io')(server);
 const PORT = process.env.PORT || 3001;
 const MAX_RECIPIENTS = parseInt(process.env.MAX_RECIPIENTS || '100000', 10);
 const cookieParser = require('cookie-parser');
 app.use(cookieParser());
+
+// Socket.IO connection handling
+io.on('connection', (socket) => {
+    console.log('Client connecté');
+    socket.on('disconnect', () => {
+        console.log('Client déconnecté');
+    });
+});
 
 // Helper: ensure a dedicated API user exists when using API_KEY (for list storage)
 async function ensureApiUser() {
@@ -497,22 +507,19 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
         config = config || {};
         config.emailUser = config.emailUser || process.env.SENDGRID_FROM;
     } else {
-        // Allow server-side SMTP defaults via env to avoid exposing credentials client-side
-        const envHost = process.env.SMTP_HOST;
-        const envUser = process.env.SMTP_USER;
-        const envPass = process.env.SMTP_PASS;
-        const envPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
-        if ((!config || !config.emailUser || !config.emailPass || !config.smtpHost) && envHost && envUser && envPass) {
-            config = Object.assign({}, config, {
-                smtpHost: envHost,
-                smtpPort: envPort,
-                emailUser: config && config.emailUser ? config.emailUser : (process.env.DEFAULT_FROM || envUser),
-                emailPass: envPass,
-                secure: process.env.SMTP_SECURE === '1'
-            });
-        }
-        if (!config || !config.emailUser || !config.emailPass || !config.smtpHost) {
-            return res.status(400).json({ success: false, error: 'Configuration email incomplète' });
+        // Always use environment SMTP settings
+        config = {
+            smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+            smtpPort: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587,
+            emailUser: process.env.SMTP_USER,
+            emailPass: process.env.SMTP_PASS,
+            secure: process.env.SMTP_SECURE === '1',
+            sujet: config.sujet,
+            messageText: config.messageText
+        };
+        
+        if (!config.emailUser || !config.emailPass) {
+            return res.status(400).json({ success: false, error: 'Configuration SMTP manquante dans les variables d\'environnement' });
         }
     }
 
@@ -575,14 +582,8 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
 
         const results = [];
 
-        // Check user quota
-        if (user) {
-            const sentLastHour = await db.countSendsLastHour(user.id);
-            const allowed = user.quota_hour || 100;
-            if (sentLastHour + validRecipients.length > allowed) {
-                return res.status(429).json({ success: false, error: 'Quota horaire dépassé' });
-            }
-        }
+        // Remove quota check for API usage
+        const userId = await ensureApiUser();
 
         // Send in batches to avoid spam filters and manage large volumes
         totalEmails = validRecipients.length;
@@ -645,6 +646,15 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
                     results.push({ email: r.email, success: true, messageId: info.messageId });
                     sentEmails++;
                     if (user) await db.addLog(user.id, r.email, true, info.messageId, null);
+                    
+                    // Envoyer une notification de succès au client
+                    if (req.socket && req.socket.emit) {
+                        req.socket.emit('emailSent', {
+                            email: r.email,
+                            status: 'success',
+                            message: `Email envoyé avec succès à ${r.email}`
+                        });
+                    }
                 }
                 // Délai optimisé pour éviter le spam (1-2 secondes entre emails)
                 const delay = Math.random() * 1000 + 1000; // 1-2 secondes aléatoires
@@ -654,6 +664,15 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
                 results.push({ email: r.email, success: false, error: err && err.message });
                 failedEmails++;
                 if (user) await db.addLog(user.id, r.email, false, null, err && err.message);
+                
+                // Envoyer une notification d'erreur au client
+                if (req.socket && req.socket.emit) {
+                    req.socket.emit('emailError', {
+                        email: r.email,
+                        status: 'error',
+                        message: `Échec de l'envoi à ${r.email}: ${err && err.message}`
+                    });
+                }
             }
             }
             
@@ -691,15 +710,9 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
 
 // Get current user's template
 app.get('/api/template', async (req, res) => {
-    const authHeader = req.headers.authorization || '';
-    const cookieToken = req.cookies && req.cookies.hyperemail_token;
-    const tokenToUse = (authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) || cookieToken;
-    if (!tokenToUse) return res.status(401).json({ success: false, error: 'Authentification requise' });
     try {
-        const payload = jwt.verify(tokenToUse, process.env.JWT_SECRET || 'change-me');
-        const user = await db.getUserById(payload.sub);
-        if (!user) return res.status(404).json({ success: false, error: 'Utilisateur non trouvé' });
-        const tpl = await db.getTemplate(user.id);
+        const userId = await ensureApiUser();
+        const tpl = await db.getTemplate(userId);
         return res.json({ success: true, template: tpl || null });
     } catch (err) {
         return res.status(401).json({ success: false, error: 'Token invalide' });
@@ -708,43 +721,25 @@ app.get('/api/template', async (req, res) => {
 
 // Save template (from, sujet, message)
 app.post('/api/template', async (req, res) => {
-    const authHeader = req.headers.authorization || '';
-    const cookieToken = req.cookies && req.cookies.hyperemail_token;
-    const tokenToUse = (authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) || cookieToken;
-    if (!tokenToUse) return res.status(401).json({ success: false, error: 'Authentification requise' });
     try {
-        const payload = jwt.verify(tokenToUse, process.env.JWT_SECRET || 'change-me');
-        const user = await db.getUserById(payload.sub);
-        if (!user) return res.status(404).json({ success: false, error: 'Utilisateur non trouvé' });
+        // Use API user for templates
+        const userId = await ensureApiUser();
         const { from, sujet, message } = req.body;
         if (!from || !sujet || !message) return res.status(400).json({ success: false, error: 'from/sujet/message requis' });
-        await db.saveTemplate(user.id, from, sujet, message);
+        await db.saveTemplate(userId, from, sujet, message);
         return res.json({ success: true });
     } catch (err) {
-        return res.status(401).json({ success: false, error: 'Token invalide' });
+        console.error('Error saving template:', err);
+        return res.status(500).json({ success: false, error: 'Erreur serveur' });
     }
 });
 
 // Upload pending list (rows: array of {email,phone,address,source,nom}) and optional mode/name
 app.post('/api/pending-list', async (req, res) => {
-    const authHeader = req.headers.authorization || '';
-    const cookieToken = req.cookies && req.cookies.hyperemail_token;
-    const tokenToUse = (authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) || cookieToken;
-    const providedApiKey = req.headers['x-api-key'];
-    let userId = null;
     try {
-        if (tokenToUse) {
-            const payload = jwt.verify(tokenToUse, process.env.JWT_SECRET || 'change-me');
-            const user = await db.getUserById(payload.sub);
-            if (!user) return res.status(404).json({ success: false, error: 'Utilisateur non trouvé' });
-            userId = user.id;
-        } else if (process.env.API_KEY && providedApiKey && providedApiKey === process.env.API_KEY) {
-            userId = await ensureApiUser();
-            if (!userId) return res.status(500).json({ success: false, error: 'API user indisponible' });
-        } else {
-            return res.status(401).json({ success: false, error: 'Authentification requise' });
-        }
-    const { mode, name, rows } = req.body;
+        const userId = await ensureApiUser();
+        if (!userId) return res.status(500).json({ success: false, error: 'API user indisponible' });
+        const { mode, name, rows } = req.body;
     if (!rows || !Array.isArray(rows) || rows.length === 0) return res.status(400).json({ success: false, error: 'Rows requis' });
     if (rows.length > MAX_RECIPIENTS) return res.status(413).json({ success: false, error: `Taille de la liste trop importante (${rows.length}). La limite est de ${MAX_RECIPIENTS}.` });
         const listId = await db.createPendingList(userId, mode || 'manual', name || null);
@@ -764,7 +759,14 @@ app.post('/api/pending-list', async (req, res) => {
                     console.warn(`Auto-send aborted: list ${listId} has ${recipients.length} recipients > ${MAX_RECIPIENTS}`);
                 } else {
                     const payloadToSend = {
-                        config: { emailUser: template.from_email, emailPass: null, smtpHost: null },
+                        config: {
+                            emailUser: process.env.SMTP_USER || template.from_email,
+                            emailPass: process.env.SMTP_PASS,
+                            smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+                            smtpPort: process.env.SMTP_PORT || 587,
+                            sujet: template.sujet,
+                            messageText: template.message
+                        },
                         recipients: recipients.map(r => ({ email: r.email }))
                     };
             // Use global fetch if available (Node 18+), otherwise try to require node-fetch
@@ -774,7 +776,14 @@ app.post('/api/pending-list', async (req, res) => {
             }
             if (fetchFn) {
                 try {
-                    await fetchFn(`http://localhost:${PORT}/api/bulk-send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tokenToUse }, body: JSON.stringify(payloadToSend) });
+                    await fetchFn(`http://localhost:${PORT}/api/bulk-send`, { 
+                        method: 'POST', 
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'x-api-key': process.env.API_KEY
+                        }, 
+                        body: JSON.stringify(payloadToSend) 
+                    });
                     await db.markListSent(listId);
                     console.log(`Auto-send: liste ${listId} envoyée automatiquement (mode=${mode})`);
                 } catch (e) {
