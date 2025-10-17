@@ -756,45 +756,37 @@ app.post('/api/pending-list', async (req, res) => {
         const userId = await ensureApiUser();
         if (!userId) return res.status(500).json({ success: false, error: 'API user indisponible' });
         const { mode, name, rows } = req.body;
-        console.log(`📥 Réception de ${rows.length} emails à envoyer...`);
-    if (!rows || !Array.isArray(rows) || rows.length === 0) return res.status(400).json({ success: false, error: 'Rows requis' });
-    if (rows.length > MAX_RECIPIENTS) return res.status(413).json({ success: false, error: `Taille de la liste trop importante (${rows.length}). La limite est de ${MAX_RECIPIENTS}.` });
+        if (!rows || !Array.isArray(rows) || rows.length === 0) return res.status(400).json({ success: false, error: 'Rows requis' });
+        if (rows.length > MAX_RECIPIENTS) return res.status(413).json({ success: false, error: `Taille de la liste trop importante (${rows.length}). La limite est de ${MAX_RECIPIENTS}.` });
         const listId = await db.createPendingList(userId, mode || 'manual', name || null);
         for (const r of rows) {
             await db.addPendingRecipient(listId, r.email || null, r.phone || null, r.address || null, r.source || null, r.nom || null);
         }
-
-        // If template exists, trigger immediate send using template via internal POST to /api/bulk-send
-        // Auto-send is enabled for both 'mairie' and 'autres' modes per user request
+        // Envoi automatique pour toutes les listes si un template existe
         const template = await db.getTemplate(userId);
-        // Envoi automatique activé pour toutes les listes
         if (template) {
             const recipients = await db.getRecipientsForList(listId);
-            console.log(`📧 Démarrage de l'envoi automatique pour la liste ${listId} (${recipients.length} emails)`);
-                // Démarrage immédiat de l'envoi
-                console.log(`🚀 Démarrage de l'envoi automatique pour ${recipients.length} emails`);
-                const payloadToSend = {
-                    config: {
-                        emailUser: process.env.SMTP_USER || template.from_email,
-                        emailPass: process.env.SMTP_PASS,
-                        smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-                        smtpPort: process.env.SMTP_PORT || 587,
-                        sujet: template.sujet,
-                        messageText: template.message
-                    },
-                    recipients: recipients.map(r => ({ 
-                        email: r.email,
-                        messageText: template.message.replace('{{nom}}', r.nom || 'Monsieur/Madame')
-                    }))
-                    };
-            // Use global fetch if available (Node 18+), otherwise try to require node-fetch
+            const payloadToSend = {
+                config: {
+                    emailUser: process.env.SMTP_USER || template.from_email,
+                    emailPass: process.env.SMTP_PASS,
+                    smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+                    smtpPort: process.env.SMTP_PORT || 587,
+                    sujet: template.sujet,
+                    messageText: template.message
+                },
+                recipients: recipients.map(r => ({ 
+                    email: r.email,
+                    messageText: template.message.replace('{{nom}}', r.nom || 'Monsieur/Madame')
+                }))
+            };
             let fetchFn = (typeof fetch === 'function') ? fetch : null;
             if (!fetchFn) {
                 try { fetchFn = require('node-fetch'); } catch (e) { fetchFn = null; }
             }
             if (fetchFn) {
                 try {
-                    await fetchFn(`http://localhost:${PORT}/api/bulk-send`, { 
+                    const resp = await fetchFn(`http://localhost:${PORT}/api/bulk-send`, { 
                         method: 'POST', 
                         headers: { 
                             'Content-Type': 'application/json',
@@ -803,21 +795,21 @@ app.post('/api/pending-list', async (req, res) => {
                         body: JSON.stringify(payloadToSend) 
                     });
                     await db.markListSent(listId);
+                    io.emit('notification', { type: 'success', message: `Envoi automatique terminé pour la liste ${listId}` });
                     console.log(`Auto-send: liste ${listId} envoyée automatiquement (mode=${mode})`);
                 } catch (e) {
+                    io.emit('notification', { type: 'error', message: `Erreur auto-send liste ${listId}: ${e && e.message}` });
                     console.warn('Envoi automatique échoué:', e && e.message);
                 }
             } else {
+                io.emit('notification', { type: 'error', message: `Fetch non disponible: auto-send impossible pour la liste ${listId}` });
                 console.warn('Fetch non disponible: envoi automatique impossible pour la liste', listId);
             }
         }
-        } else if (template && !shouldAutoSend) {
-            console.log(`Auto-send skipped for list ${listId} (mode=${mode}). Only 'mairie' lists are auto-sent.`);
-        }
-
         return res.json({ success: true, listId });
     } catch (err) {
-        return res.status(401).json({ success: false, error: 'Token invalide' });
+        io.emit('notification', { type: 'error', message: `Erreur API pending-list: ${err && err.message}` });
+        return res.status(500).json({ success: false, error: 'Erreur serveur' });
     }
 });
 
@@ -852,40 +844,13 @@ app.get('/api/pending-list/:id/download', async (req, res) => {
         if (!list) {
             return res.status(404).json({ success: false, error: 'Liste non trouvée' });
         }
-
         const csvContent = await generateListCSV(listId);
         const filename = `liste_${listId}_${new Date().toISOString().split('T')[0]}.csv`;
-        
         res.setHeader('Content-Type', 'text/csv');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         return res.send(csvContent);
-    try {
-        const listId = parseInt(req.params.id, 10);
-        const list = await db.getPendingListById(listId);
-        if (!list) return res.status(404).json({ success: false, error: 'Liste non trouvée' });
-        if (tokenToUse) {
-            const payload = jwt.verify(tokenToUse, process.env.JWT_SECRET || 'change-me');
-            if (list.user_id !== payload.sub) return res.status(403).json({ success: false, error: 'Accès refusé' });
-        } else if (process.env.API_KEY && providedApiKey && providedApiKey === process.env.API_KEY) {
-            const apiUserId = await ensureApiUser();
-            if (list.user_id !== apiUserId) return res.status(403).json({ success: false, error: 'Accès refusé' });
-        } else {
-            return res.status(401).json({ success: false, error: 'Authentification requise' });
-        }
-        const recipients = await db.getRecipientsForList(listId);
-        // convert to CSV
-        const headers = ['email','phone','address','source','nom'];
-        const lines = [headers.join(',')];
-        for (const r of recipients) {
-            const line = headers.map(h => '"' + ((r[h]||'') + '').replace(/"/g,'""') + '"').join(',');
-            lines.push(line);
-        }
-        const csv = lines.join('\n');
-        res.setHeader('Content-Disposition', `attachment; filename="pending_list_${listId}.csv"`);
-        res.setHeader('Content-Type', 'text/csv');
-        return res.send(csv);
     } catch (e) {
-        return res.status(401).json({ success: false, error: 'Token invalide' });
+        return res.status(500).json({ success: false, error: 'Erreur serveur' });
     }
 });
 

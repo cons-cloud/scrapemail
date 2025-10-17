@@ -1,6 +1,6 @@
 {
   "name": "hyperemail",
-  "version": "1.0.0",
+  "version": "1.6.0",
   "description": "Application web pour l'envoi automatique d'emails personnalisés",
   "main": "server.js",
   "scripts": {
