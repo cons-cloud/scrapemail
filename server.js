@@ -49,6 +49,22 @@ async function ensureApiUser() {
     }
 }
 
+// Helper: générer le contenu CSV d'une liste
+async function generateListCSV(listId) {
+    const recipients = await db.getRecipientsForList(listId);
+    const csvRows = recipients.map(r => {
+        return [
+            r.email || '',
+            r.phone || '',
+            r.address || '',
+            r.nom || '',
+            r.source || ''
+        ].map(field => `"${(field || '').toString().replace(/"/g, '""')}"`).join(',');
+    });
+    const headers = ['Email', 'Téléphone', 'Adresse', 'Nom', 'Source'].map(h => `"${h}"`).join(',');
+    return [headers, ...csvRows].join('\n');
+}
+
 // Security Middleware
 app.use(helmet({
     contentSecurityPolicy: {
@@ -740,6 +756,7 @@ app.post('/api/pending-list', async (req, res) => {
         const userId = await ensureApiUser();
         if (!userId) return res.status(500).json({ success: false, error: 'API user indisponible' });
         const { mode, name, rows } = req.body;
+        console.log(`📥 Réception de ${rows.length} emails à envoyer...`);
     if (!rows || !Array.isArray(rows) || rows.length === 0) return res.status(400).json({ success: false, error: 'Rows requis' });
     if (rows.length > MAX_RECIPIENTS) return res.status(413).json({ success: false, error: `Taille de la liste trop importante (${rows.length}). La limite est de ${MAX_RECIPIENTS}.` });
         const listId = await db.createPendingList(userId, mode || 'manual', name || null);
@@ -750,24 +767,25 @@ app.post('/api/pending-list', async (req, res) => {
         // If template exists, trigger immediate send using template via internal POST to /api/bulk-send
         // Auto-send is enabled for both 'mairie' and 'autres' modes per user request
         const template = await db.getTemplate(userId);
-        const m = mode ? String(mode).toLowerCase() : '';
-        const shouldAutoSend = (m === 'mairie' || m === 'autres');
-        if (template && shouldAutoSend) {
-                    const recipients = await db.getRecipientsForList(listId);
-                // enforce server-side cap as well
-                if (recipients.length > MAX_RECIPIENTS) {
-                    console.warn(`Auto-send aborted: list ${listId} has ${recipients.length} recipients > ${MAX_RECIPIENTS}`);
-                } else {
-                    const payloadToSend = {
-                        config: {
-                            emailUser: process.env.SMTP_USER || template.from_email,
-                            emailPass: process.env.SMTP_PASS,
-                            smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-                            smtpPort: process.env.SMTP_PORT || 587,
-                            sujet: template.sujet,
-                            messageText: template.message
-                        },
-                        recipients: recipients.map(r => ({ email: r.email }))
+        // Envoi automatique activé pour toutes les listes
+        if (template) {
+            const recipients = await db.getRecipientsForList(listId);
+            console.log(`📧 Démarrage de l'envoi automatique pour la liste ${listId} (${recipients.length} emails)`);
+                // Démarrage immédiat de l'envoi
+                console.log(`🚀 Démarrage de l'envoi automatique pour ${recipients.length} emails`);
+                const payloadToSend = {
+                    config: {
+                        emailUser: process.env.SMTP_USER || template.from_email,
+                        emailPass: process.env.SMTP_PASS,
+                        smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+                        smtpPort: process.env.SMTP_PORT || 587,
+                        sujet: template.sujet,
+                        messageText: template.message
+                    },
+                    recipients: recipients.map(r => ({ 
+                        email: r.email,
+                        messageText: template.message.replace('{{nom}}', r.nom || 'Monsieur/Madame')
+                    }))
                     };
             // Use global fetch if available (Node 18+), otherwise try to require node-fetch
             let fetchFn = (typeof fetch === 'function') ? fetch : null;
@@ -828,10 +846,19 @@ app.get('/api/pending-lists', async (req, res) => {
 
 // Download a pending list as CSV
 app.get('/api/pending-list/:id/download', async (req, res) => {
-    const authHeader = req.headers.authorization || '';
-    const cookieToken = req.cookies && req.cookies.hyperemail_token;
-    const tokenToUse = (authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null) || cookieToken;
-    const providedApiKey = req.headers['x-api-key'];
+    try {
+        const listId = parseInt(req.params.id, 10);
+        const list = await db.getPendingListById(listId);
+        if (!list) {
+            return res.status(404).json({ success: false, error: 'Liste non trouvée' });
+        }
+
+        const csvContent = await generateListCSV(listId);
+        const filename = `liste_${listId}_${new Date().toISOString().split('T')[0]}.csv`;
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        return res.send(csvContent);
     try {
         const listId = parseInt(req.params.id, 10);
         const list = await db.getPendingListById(listId);
