@@ -1,7 +1,29 @@
 // Content script: extract emails, phones, addresses from DOM
 
 const extractEmails = (text) => {
-  const re = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  const re = /[a-zA    fetch('http://localhost:3001/api/pending-list', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': 'HYPEREMAIL123'
+      },
+      body: JSON.stringify({
+        mode: mode,
+        name: 'Scraping ' + new Date().toLocaleString(),
+        rows: dataToSend
+      })
+    }).then(r => r.json()).then(resp => {
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `✓ ${dataToSend.length} emails envoyés au serveur pour traitement`
+      });
+      console.log('Envoi automatique terminé', resp);
+    }).catch(err => {
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `❌ Erreur: ${err.message}`
+      });
+      console.error('Erreur lors de l'envoi automatique', err);zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
   return text.match(re) || [];
 };
 
