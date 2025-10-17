@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HyperEmail Scraper",
-  "version": "1.5",
+  "version": "1.6",
   "description": "Extension pour extraire emails, téléphones et adresses depuis la page active et exporter en CSV.",
   "permissions": [
     "activeTab",

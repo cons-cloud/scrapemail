@@ -1,29 +1,7 @@
 // Content script: extract emails, phones, addresses from DOM
 
 const extractEmails = (text) => {
-  const re = /[a-zA    fetch('http://localhost:3001/api/pending-list', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': 'HYPEREMAIL123'
-      },
-      body: JSON.stringify({
-        mode: mode,
-        name: 'Scraping ' + new Date().toLocaleString(),
-        rows: dataToSend
-      })
-    }).then(r => r.json()).then(resp => {
-      chrome.runtime.sendMessage({
-        action: 'updateStatus',
-        status: `✓ ${dataToSend.length} emails envoyés au serveur pour traitement`
-      });
-      console.log('Envoi automatique terminé', resp);
-    }).catch(err => {
-      chrome.runtime.sendMessage({
-        action: 'updateStatus',
-        status: `❌ Erreur: ${err.message}`
-      });
-      console.error('Erreur lors de l'envoi automatique', err);zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  const re = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
   return text.match(re) || [];
 };
 
@@ -134,8 +112,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     dataToSend = rows.slice(0, MAX_RECIPIENTS);
   }
 
-  // Envoi automatique à l'application
+    // Envoi automatique à l'application
   if (dataToSend.length > 0) {
+    chrome.runtime.sendMessage({
+      action: 'updateStatus',
+      status: `⏳ Envoi de ${dataToSend.length} emails au serveur...`
+    });
+
     fetch('http://localhost:3001/api/pending-list', {
       method: 'POST',
       headers: {
@@ -144,14 +127,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       },
       body: JSON.stringify({
         mode: mode,
-        name: 'Scraping ' + new Date().toLocaleString(),
+        name: `Scraping ${mode} ${new Date().toLocaleString()}`,
         rows: dataToSend
       })
-    }).then(r => r.json()).then(resp => {
-      // Optionnel : afficher le résultat ou log
-      console.log('Envoi automatique terminé', resp);
-    }).catch(err => {
-      console.error('Erreur lors de l’envoi automatique', err);
+    })
+    .then(r => r.json())
+    .then(resp => {
+      if (resp.success) {
+        chrome.runtime.sendMessage({
+          action: 'updateStatus',
+          status: `✅ ${dataToSend.length} emails envoyés avec succès au serveur`
+        });
+      } else {
+        throw new Error(resp.error || 'Erreur inconnue');
+      }
+    })
+    .catch(err => {
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `❌ Erreur: ${err.message}`
+      });
+      console.error('Erreur lors de l\'envoi automatique:', err);
     });
   }
 
