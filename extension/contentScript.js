@@ -51,16 +51,133 @@ const extractMairieInfo = (doc) => {
 
 const pageSource = document.documentElement.innerText || document.body.innerText || '';
 
+// Fonction pour extraire les liens pertinents de la page
+const extractRelevantLinks = (mode) => {
+  const links = Array.from(document.querySelectorAll('a[href]'));
+  const currentDomain = new URL(location.href).hostname;
+  
+  return links
+    .map(a => {
+      try {
+        const href = a.href;
+        const url = new URL(href);
+        
+        // Filtrer selon le mode
+        if (mode === 'mairie') {
+          // Liens vers des pages de mairies
+          const text = (a.innerText || a.textContent || '').toLowerCase();
+          const hrefLower = href.toLowerCase();
+          
+          if (
+            hrefLower.includes('mairie') ||
+            hrefLower.includes('maire') ||
+            hrefLower.includes('commune') ||
+            hrefLower.includes('ville') ||
+            text.includes('mairie') ||
+            text.includes('maire') ||
+            text.includes('commune')
+          ) {
+            return href;
+          }
+        } else {
+          // Pour les autres modes, prendre les liens du même domaine
+          if (url.hostname === currentDomain || url.hostname.endsWith('.' + currentDomain)) {
+            return href;
+          }
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    })
+    .filter(Boolean)
+    .filter((href, index, self) => self.indexOf(href) === index) // Dédupliquer
+    .slice(0, 20); // Limiter à 20 liens pour éviter trop de requêtes
+};
+
+// Fonction pour scraper une page distante via fetch
+const scrapeRemotePage = async (url) => {
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit'
+    });
+    
+    if (!response.ok) return { emails: [], phones: [] };
+    
+    const html = await response.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const text = doc.body.innerText || doc.body.textContent || '';
+    
+    return {
+      emails: extractEmails(text),
+      phones: extractPhones(text),
+      mairieInfo: extractMairieInfo(doc)
+    };
+  } catch (e) {
+    console.warn('Erreur scraping page:', url, e.message);
+    return { emails: [], phones: [], mairieInfo: [] };
+  }
+};
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if(msg.action !== 'scrape') return;
 
   const mode = msg.mode || 'mairie';
-  const emails = new Set(extractEmails(pageSource));
-  const phones = new Set(extractPhones(pageSource));
-  const mairieInfo = extractMairieInfo(document);
+  const deepScrape = msg.deepScrape || false; // Nouveau param\u00e8tre pour le scraping r\u00e9cursif
+  
+  // Fonction asynchrone pour g\u00e9rer le scraping r\u00e9cursif
+  (async () => {
+    const emails = new Set(extractEmails(pageSource));
+    const phones = new Set(extractPhones(pageSource));
+    const mairieInfo = extractMairieInfo(document);
 
-  const rows = [];
-  const MAX_RECIPIENTS = 100000;
+    // Si le scraping profond est activ\u00e9, scraper aussi les liens
+    if (deepScrape) {
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `\ud83d\udd0d Recherche de liens pertinents...`
+      });
+      
+      const links = extractRelevantLinks(mode);
+      console.log(`Trouv\u00e9 ${links.length} liens \u00e0 scraper`);
+      
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `\ud83d\udd0d Scraping de ${links.length} pages li\u00e9es...`
+      });
+      
+      let scrapedCount = 0;
+      for (const link of links) {
+        scrapedCount++;
+        chrome.runtime.sendMessage({
+          action: 'updateStatus',
+          status: `\ud83d\udd0d Scraping ${scrapedCount}/${links.length}: ${new URL(link).hostname}...`
+        });
+        
+        const remoteData = await scrapeRemotePage(link);
+        
+        // Ajouter les emails trouv\u00e9s
+        remoteData.emails.forEach(email => emails.add(email));
+        remoteData.phones.forEach(phone => phones.add(phone));
+        if (remoteData.mairieInfo) {
+          mairieInfo.push(...remoteData.mairieInfo);
+        }
+        
+        // Petit d\u00e9lai pour \u00e9viter de surcharger
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      
+      chrome.runtime.sendMessage({
+        action: 'updateStatus',
+        status: `\u2705 Scraping termin\u00e9: ${emails.size} emails trouv\u00e9s`
+      });
+    }
+
+    const rows = [];
+    const MAX_RECIPIENTS = 100000;
 
   if(mode === 'mairie'){
     mairieInfo.forEach(info => {
@@ -119,18 +236,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       status: `⏳ Envoi de ${dataToSend.length} emails au serveur...`
     });
 
-    fetch('http://localhost:3001/api/pending-list', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': 'HYPEREMAIL123'
-      },
-      body: JSON.stringify({
-        mode: mode,
-        name: `Scraping ${mode} ${new Date().toLocaleString()}`,
-        rows: dataToSend
+    // Récupérer l'URL du serveur depuis le stockage
+    chrome.storage.local.get(['serverPreference'], function(result) {
+      const serverUrl = result.serverPreference === 'railway' 
+        ? 'https://emailhyper-production.up.railway.app' 
+        : 'http://localhost:3001';
+      
+      fetch(`${serverUrl}/api/pending-list`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': 'HYPEREMAIL123'
+        },
+        body: JSON.stringify({
+          mode: mode,
+          name: `Scraping ${mode} ${new Date().toLocaleString()}`,
+          rows: dataToSend
+        })
       })
-    })
     .then(r => r.json())
     .then(resp => {
       if (resp.success) {
@@ -149,9 +272,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       });
       console.error('Erreur lors de l\'envoi automatique:', err);
     });
+    });
   }
 
-  sendResponse({ data: dataToSend, filename, originalCount, truncated });
+    sendResponse({ data: dataToSend, filename, originalCount, truncated });
+  })(); // Fermeture de la fonction async
+  
+  return true; // Indique que sendResponse sera appelé de manière asynchrone
 });
 
 // If run without message, optionally start immediately (for testing)

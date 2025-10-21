@@ -1,12 +1,13 @@
 {
   "name": "hyperemail",
-  "version": "1.6.0",
-  "description": "Application web pour l'envoi automatique d'emails personnalisés",
+  "version": "1.7.0",
+  "description": "Application web pour l'envoi automatique d'emails personnalisés avec scraping profond",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
     "dev:dotenv": "node -r dotenv/config server.js",
+    "check": "node check-config.js",
     "worker": "node tools/worker_send_pending.js",
     "cli": "node index.js",
     "send:csv": "node tools/send_from_csv.js",

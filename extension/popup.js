@@ -32,9 +32,19 @@ const stopScrapBtn = document.getElementById('stopScrap');
 const serverSelectEl = document.getElementById('serverSelect');
 const connectionStatusEl = document.getElementById('connectionStatus');
 
+// Token d'authentification (peut être null si pas d'authentification)
+let authToken = null;
+
+// Charger le token depuis le stockage local
+chrome.storage.local.get(['authToken'], function(result) {
+  if (result.authToken) {
+    authToken = result.authToken;
+  }
+});
+
 // URLs des serveurs
 const SERVER_URLS = {
-  local: 'http://localhost:3000',
+  local: 'http://localhost:3001',
   railway: 'https://emailhyper-production.up.railway.app'
 };
 
@@ -196,8 +206,12 @@ async function runScrape(mode){
       files: ['contentScript.js']
     });
 
+    // Récupérer l'état de la checkbox deepScrape
+    const deepScrapeCheckbox = document.getElementById('deepScrape');
+    const deepScrape = deepScrapeCheckbox ? deepScrapeCheckbox.checked : false;
+    
     // Send a message to content script to start scraping
-    chrome.tabs.sendMessage(tab.id, { action: 'scrape', mode }, (response) => {
+    chrome.tabs.sendMessage(tab.id, { action: 'scrape', mode, deepScrape }, (response) => {
       if (!isScraping) {
         statusEl.textContent = 'Scraping arrêté par l\'utilisateur.';
         return;
@@ -421,3 +435,12 @@ uploadSendBtn.addEventListener('click', async () => {
       statusEl.textContent = 'Erreur lors de l\'appel serveur: ' + err.message;
     }
   }
+
+// Écouter les messages du contentScript pour mettre à jour le statut
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.action === 'updateStatus' && msg.status) {
+    if (statusEl) {
+      statusEl.textContent = msg.status;
+    }
+  }
+});
