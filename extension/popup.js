@@ -23,11 +23,7 @@ const messageEl = document.getElementById('message');
 // API key handled internally
 const INTERNAL_API_KEY = 'HYPEREMAIL123';
 const INTERNAL_JWT_SECRET = '123HYPEREMAIL';
-const uploadSendBtn = document.getElementById('uploadSendBtn');
-const downloadBtn = document.getElementById('downloadBtn');
-const csvLocalEl = document.getElementById('csvLocal');
-const selectCsvBtn = document.getElementById('selectCsvBtn');
-const selectedCsvName = document.getElementById('selectedCsvName');
+// Boutons obsolètes supprimés (upload/download CSV)
 const stopScrapBtn = document.getElementById('stopScrap');
 const serverSelectEl = document.getElementById('serverSelect');
 const connectionStatusEl = document.getElementById('connectionStatus');
@@ -102,15 +98,6 @@ if (serverSelectEl) {
 }
 
 console.log('Stop button found:', stopScrapBtn);
-// Better CSV picker UX
-if (selectCsvBtn && csvLocalEl && selectedCsvName) {
-  selectCsvBtn.addEventListener('click', () => csvLocalEl.click());
-  csvLocalEl.addEventListener('change', () => {
-    const f = csvLocalEl.files && csvLocalEl.files[0];
-    selectedCsvName.textContent = f ? f.name : 'Aucun fichier';
-  });
-}
-const domainsEl = document.getElementById('domains');
 // Server lists enabled via API key (no login)
 const serverListsEl = document.getElementById('serverLists');
 async function loadServerLists() {
@@ -352,89 +339,11 @@ if (stopScrapBtn) {
   });
 }
 
-downloadBtn.addEventListener('click', async () => {
-  // trigger a scrape then download the CSV (reuse runScrape behavior)
-  statusEl.textContent = 'Génération du CSV...';
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['contentScript.js'] });
-  chrome.tabs.sendMessage(tab.id, { action: 'scrape', mode: 'mairie' }, (response) => {
-    if (!response || !response.data) { statusEl.textContent = 'Aucun résultat pour le CSV.'; return; }
-    const csv = toCSV(response.data);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const filename = response.filename || 'export.csv';
-    chrome.downloads.download({ url, filename }, () => { statusEl.textContent = 'CSV téléchargé: ' + filename; });
-  });
-});
+// Fonction downloadBtn supprimée (obsolète avec envoi automatique)
 
-uploadSendBtn.addEventListener('click', async () => {
-    // If a local CSV file was chosen, upload it directly
-    const localFile = csvLocalEl.files && csvLocalEl.files[0];
-    if (localFile) {
-      statusEl.textContent = 'Lecture du fichier local...';
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const content = e.target.result;
-          // parse simple CSV into recipients
-          const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
-          const headers = lines[0].split(',').map(h => h.trim());
-          const rows = [];
-          for (let i = 1; i < lines.length; i++) {
-            const vals = lines[i].split(',');
-            if (vals.length === headers.length) {
-              const row = {};
-              headers.forEach((h, idx) => row[h] = (vals[idx] || '').trim());
-              rows.push(row);
-            }
-          }
-          const recipients = rows.map(r => ({ email: r.email, messageText: r.message || undefined }));
-          await sendToServer(recipients);
-        } catch (err) {
-          statusEl.textContent = 'Erreur lecture CSV: ' + err.message;
-        }
-      };
-      reader.readAsText(localFile);
-      return;
-    }
+// Fonction uploadSendBtn supprimée (obsolète avec envoi automatique)
 
-    statusEl.textContent = 'Récupération des données depuis l\'onglet...';
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['contentScript.js'] });
-    const domains = (domainsEl.value || '').split(',').map(d => d.trim()).filter(Boolean);
-    chrome.tabs.sendMessage(tab.id, { action: 'scrape', mode: 'mairie', domains }, async (response) => {
-      if (!response || !response.data || response.data.length === 0) { statusEl.textContent = 'Aucun destinataire trouvé.'; return; }
-      const recipients = response.data.map(r => ({ email: r.email, messageText: messageEl.value || undefined }));
-      await sendToServer(recipients);
-    });
-});
-
-  async function sendToServer(recipients) {
-    statusEl.textContent = `Envoi de ${recipients.length} destinataires au serveur...`;
-    const payload = {
-      config: {
-        emailUser: emailUserEl.value.trim(),
-        emailPass: emailPassEl.value.trim(),
-        smtpHost: smtpHostEl.value.trim() || 'smtp.gmail.com',
-        smtpPort: parseInt(smtpPortEl.value, 10) || 587,
-        sujet: sujetEl.value || 'Message',
-        messageText: messageEl.value || ''
-      },
-      recipients
-    };
-
-    try {
-      const serverUrl = getServerUrl();
-      const headers = { 'Content-Type': 'application/json', 'x-api-key': INTERNAL_API_KEY };
-      if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-      const resp = await fetch(`${serverUrl}/api/bulk-send`, { method: 'POST', headers, body: JSON.stringify(payload) });
-      const result = await resp.json();
-      if (result.success) statusEl.textContent = `Envoi terminé: ${result.results.length} tentatives`;
-      else statusEl.textContent = 'Erreur serveur: ' + (result.error || 'inconnue');
-    } catch (err) {
-      statusEl.textContent = 'Erreur lors de l\'appel serveur: ' + err.message;
-    }
-  }
+// Fonction sendToServer supprimée (obsolète avec envoi automatique)
 
 // Écouter les messages du contentScript pour mettre à jour le statut
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

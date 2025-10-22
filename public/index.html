@@ -2,79 +2,52 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="1ZhONTySyAt-TCh5tW1i7_hKMEST9mTtsoeUlKFBuZc" />
-    <meta name="description" content="HyperEmail - Application web pour l'envoi automatique d'emails personnalisés à partir d'un fichier CSV">
-    <meta name="keywords" content="email, automation, envoi automatique, nodemailer, csv">
-    <meta name="author" content="WebConsulting">
-    <meta name="theme-color" content="#1f2937">
-    
-    <!-- Security Headers -->
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta http-equiv="X-Frame-Options" content="DENY">
-    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    
-    <!-- Open Graph / Social Media -->
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="HyperEmail - Envoi automatique d'emails">
-    <meta property="og:description" content="Application web pour l'envoi automatique d'emails personnalisés">
-    <meta property="og:image" content="/favicon.png">
-    
-    <title>HyperEmail - Envoi automatique d'emails</title>
-    
-    <!-- Preconnect for performance -->
-    <link rel="preconnect" href=" https://cdnjs.cloudflare.com">
-    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-    
-    <!-- Notifications container -->
-    <style>
-        #notifications {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 1000;
-            max-width: 300px;
-        }
-        .notification {
-            padding: 10px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-            background: #fff;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            animation: slideIn 0.3s ease-out;
-        }
-        .notification.success {
-            border-left: 4px solid #4CAF50;
-        }
-        .notification.error {
-            border-left: 4px solid #f44336;
-        }
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-    </style>
+    <title>HyperEmail - Configuration</title>
     
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <style>
-        .lists-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
+        .info-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
         }
-        .lists-table th, .lists-table td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
+        .info-banner h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.5em;
         }
-        .lists-table th {
-            background-color: #f5f5f5;
+        .info-banner p {
+            margin: 5px 0;
+            opacity: 0.95;
         }
-        .btn-small {
-            padding: 4px 8px;
-            font-size: 0.9em;
+        .workflow {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .workflow-step {
+            text-align: center;
+            flex: 1;
+        }
+        .workflow-step i {
+            font-size: 2em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .workflow-arrow {
+            font-size: 2em;
+            color: #667eea;
+            margin: 0 10px;
         }
     </style>
 </head>
@@ -82,82 +55,83 @@
     <div class="container">
         <!-- Header -->
         <header class="header">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div class="logo">
-                    <i class="fas fa-paper-plane"></i>
-                    <h1>HyperEmail</h1>
-                </div>
+            <div class="logo">
+                <i class="fas fa-paper-plane"></i>
+                <h1>HyperEmail</h1>
             </div>
-            <p class="subtitle">Envoi automatique d'emails personnalisés</p>
+            <p class="subtitle">Configuration et gestion des envois automatiques</p>
         </header>
 
-        <!-- Main Content -->
+        <!-- Info Banner -->
+        <div class="info-banner">
+            <h3>✨ Envoi Automatique Activé</h3>
+            <p>Les emails scrapés par l'extension sont automatiquement envoyés</p>
+            <p><strong>Aucune action manuelle requise!</strong></p>
+        </div>
+
+        <!-- Workflow -->
+        <div class="workflow">
+            <div class="workflow-step">
+                <i class="fas fa-search"></i>
+                <p><strong>1. Scraper</strong></p>
+                <p style="font-size: 0.9em;">Extension Chrome</p>
+            </div>
+            <div class="workflow-arrow">→</div>
+            <div class="workflow-step">
+                <i class="fas fa-database"></i>
+                <p><strong>2. Stocker</strong></p>
+                <p style="font-size: 0.9em;">Base de données</p>
+            </div>
+            <div class="workflow-arrow">→</div>
+            <div class="workflow-step">
+                <i class="fas fa-paper-plane"></i>
+                <p><strong>3. Envoyer</strong></p>
+                <p style="font-size: 0.9em;">Automatique</p>
+            </div>
+            <div class="workflow-arrow">→</div>
+            <div class="workflow-step">
+                <i class="fas fa-envelope"></i>
+                <p><strong>4. Copie Gmail</strong></p>
+                <p style="font-size: 0.9em;">BCC invisible</p>
+            </div>
+        </div>
+
         <main class="main-content">
-            <!-- Configuration Section -->
+            <!-- Template Configuration -->
             <section class="card config-section">
                 <div class="card-header">
-                    <i class="fas fa-cog"></i>
-                    <h2>Configuration Email</h2>
+                    <i class="fas fa-edit"></i>
+                    <h2>📧 Template de Message</h2>
                 </div>
                 <div class="card-body">
-                    <div class="config-grid">
-                        <div class="config-left">
-                            <div class="form-group">
-                                <label for="smtpHost">
-                                    <i class="fas fa-server"></i>
-                                    Serveur SMTP
-                                </label>
-                                <select id="smtpHost">
-                                    <option value="smtp.gmail.com">Gmail (smtp.gmail.com)</option>
-                                    <option value="smtp-mail.outlook.com">Outlook (smtp-mail.outlook.com)</option>
-                                    <option value="smtp.mail.yahoo.com">Yahoo (smtp.mail.yahoo.com)</option>
-                                    <option value="custom">Personnalisé</option>
-                                </select>
-                            </div>
-                            <div class="form-group" id="customSmtpGroup" style="display: none;">
-                                <input type="text" id="customSmtp" placeholder="smtp.example.com">
-                            </div>
-                            <div class="form-group">
-                                <label for="templateFrom">
-                                    <i class="fas fa-user"></i>
-                                    Expéditeur (sera utilisé si vous enregistrez le template)
-                                </label>
-                                <input type="email" id="templateFrom" placeholder="expediteur@example.com">
-                            </div>
-                            <div class="form-group">
-                                <label for="templateSujet">
-                                    <i class="fas fa-heading"></i>
-                                    Sujet par défaut (template)
-                                </label>
-                                <input type="text" id="templateSujet" placeholder="Sujet par défaut pour les envois" value="Demande de parrainage pour l'élection présidentielle">
-                            </div>
-                            <div style="margin-top:8px">
-                                <button id="saveTemplateBtn" class="btn">Enregistrer l'expéditeur et le message</button>
-                            </div>
-                        </div>
-                        <div class="config-right">
-                            <div class="form-group">
-                                <label for="templateMessage">
-                                    <i class="fas fa-align-left"></i>
-                                    Message par défaut (template)
-                                </label>
-                                <div class="message-editor">
-                                    <div class="editor-toolbar" id="editorToolbar">
-                                        <button type="button" class="tool-btn" data-action="bold"><i class="fas fa-bold"></i></button>
-                                        <button type="button" class="tool-btn" data-action="italic"><i class="fas fa-italic"></i></button>
-                                        <div class="divider"></div>
-                                        <label class="tool-select">Insérer: 
-                                            <select id="tokenInsert">
-                                                <option value="">-- Token --</option>
-                                                <option value="{{nom}}">{{nom}}</option>
-                                                <option value="{{email}}">{{email}}</option>
-                                                <option value="{{sujet}}">{{sujet}}</option>
-                                            </select>
-                                        </label>
-                                        <div class="spacer"></div>
-                                        <span id="charCount" class="char-count">0</span>
-                                    </div>
-                                    <textarea id="templateMessage" rows="10" placeholder="Tapez le message qui sera envoyé">À l'attention de Monsieur le Maire
+                    <p style="color: #666; margin-bottom: 15px;">
+                        <i class="fas fa-info-circle"></i> 
+                        Ce template sera utilisé pour tous les envois automatiques. 
+                        Utilisez <code>{{nom}}</code> pour personnaliser.
+                    </p>
+                    
+                    <div class="form-group">
+                        <label for="templateFrom">
+                            <i class="fas fa-user"></i>
+                            Expéditeur
+                        </label>
+                        <input type="email" id="templateFrom" placeholder="votre.email@gmail.com" value="francedemocratie2@gmail.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="templateSujet">
+                            <i class="fas fa-heading"></i>
+                            Sujet
+                        </label>
+                        <input type="text" id="templateSujet" placeholder="Sujet du message" value="Demande de parrainage pour l'élection présidentielle">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="templateMessage">
+                            <i class="fas fa-align-left"></i>
+                            Message
+                        </label>
+                        <textarea id="templateMessage" rows="15" placeholder="Votre message...">À l'attention de {{nom}}
 
 Monsieur le Maire,
 
@@ -172,135 +146,64 @@ Je reste à votre disposition pour vous transmettre davantage d'informations ou 
 Veuillez agréer, Monsieur le Maire, l'expression de mes salutations respectueuses.
 
 Imam Coban</textarea>
-                                    <div class="message-preview" id="messagePreview" aria-live="polite"></div>
-                                    <small class="editor-note">La zone se redimensionne automatiquement jusqu'à une certaine hauteur ; utilisez le défilement interne pour voir le reste du message.</small>
-                                </div>
-                            </div>
-                        </div>
+                        <small style="color: #666;">
+                            <i class="fas fa-lightbulb"></i> 
+                            Astuce: Utilisez {{nom}} pour insérer le nom du destinataire
+                        </small>
                     </div>
+
+                    <button id="saveTemplateBtn" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Enregistrer le Template
+                    </button>
+                    
+                    <div id="templateStatus" style="margin-top: 10px;"></div>
                 </div>
             </section>
 
-            <!-- CSV Upload Section -->
-            <section class="card upload-section">
-                <div class="card-header">
-                    <i class="fas fa-file-csv"></i>
-                    <h2>Fichier CSV</h2>
-                </div>
-                <div class="card-body">
-                    <div class="upload-area" id="uploadArea">
-                        <i class="fas fa-cloud-upload-alt"></i>
-                        <p>Glissez-déposez votre fichier CSV ici</p>
-                        <p class="or-text">ou</p>
-                        <label for="csvFile" class="btn btn-secondary">
-                            <i class="fas fa-folder-open"></i>
-                            Parcourir les fichiers
-                        </label>
-                        <input type="file" id="csvFile" accept=".csv" style="display: none;">
-                    </div>
-                    <div id="fileInfo" class="file-info" style="display: none;">
-                        <i class="fas fa-file-check"></i>
-                        <span id="fileName"></span>
-                        <span id="fileSize"></span>
-                        <button id="removeFile" class="btn-icon">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                    <div class="csv-format-info">
-                        <i class="fas fa-lightbulb"></i>
-                        <strong>Format requis:</strong> email, nom, sujet, message
-                    </div>
-                </div>
-            </section>
-
-            <!-- Stored CSV Files -->
-            <section class="card csv-files-section">
-                <div class="card-header">
-                    <i class="fas fa-folder-open"></i>
-                    <h2>Fichiers CSV</h2>
-                </div>
-                <div class="card-body">
-                    <div class="csv-grid">
-                        <div class="csv-column">
-                            <h4>Mairie</h4>
-                            <div id="storedCsvsMairie"><em>Chargement...</em></div>
-                        </div>
-                        <div class="csv-column">
-                            <h4>Autres</h4>
-                            <div id="storedCsvsAutres"><em>Chargement...</em></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Preview Section -->
-            <section class="card preview-section" id="previewSection" style="display: none;">
-                <div class="card-header">
-                    <i class="fas fa-eye"></i>
-                    <h2>Aperçu des emails</h2>
-                </div>
-                <div class="card-body">
-                    <div id="emailPreview" class="email-preview"></div>
-                </div>
-            </section>
-
-            <!-- Send Button -->
-            <div class="action-section">
-                <button id="sendBtn" class="btn btn-primary" disabled>
-                    <i class="fas fa-paper-plane"></i>
-                    Envoyer les emails
-                </button>
-            </div>
-
-            <!-- Progress Section -->
-            <section class="card progress-section" id="progressSection" style="display: none;">
-                <div class="card-header">
-                    <i class="fas fa-chart-line"></i>
-                    <h2>Progression</h2>
-                </div>
-                <div class="card-body">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progressFill"></div>
-                    </div>
-                    <div class="progress-stats">
-                        <div class="stat">
-                            <i class="fas fa-envelope"></i>
-                            <span id="totalEmails">0</span>
-                            <small>Total</small>
-                        </div>
-                        <div class="stat success">
-                            <i class="fas fa-check-circle"></i>
-                            <span id="successEmails">0</span>
-                            <small>Envoyés</small>
-                        </div>
-                        <div class="stat error">
-                            <i class="fas fa-times-circle"></i>
-                            <span id="failedEmails">0</span>
-                            <small>Échecs</small>
-                        </div>
-                    </div>
-                    <div id="emailLog" class="email-log"></div>
-                </div>
-            </section>
-
-            <!-- Results Section -->
-                        <section class="card results-section" style="display:none;">
-                <div class="card-header">
-                    <i class="fas fa-chart-bar"></i>
-                    <h2>Résultats</h2>
-                </div>
-                <div id="resultsContent">
-                    <!-- Dynamically populated -->
-                </div>
-            </section>
-
+            <!-- Saved Lists -->
             <section class="card lists-section">
                 <div class="card-header">
                     <i class="fas fa-list"></i>
-                    <h2>Listes sauvegardées</h2>
+                    <h2>📋 Listes Sauvegardées</h2>
                 </div>
-                <div id="savedLists">
-                    <!-- Dynamically populated -->
+                <div class="card-body">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        <i class="fas fa-info-circle"></i> 
+                        Toutes les listes scrapées par l'extension apparaissent ici.
+                    </p>
+                    <div id="savedLists">
+                        <p style="text-align: center; color: #999;">
+                            <i class="fas fa-spinner fa-spin"></i> Chargement...
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Statistics -->
+            <section class="card stats-section">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar"></i>
+                    <h2>📊 Statistiques</h2>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; text-align: center;">
+                            <i class="fas fa-envelope" style="font-size: 2em; color: #1976d2;"></i>
+                            <h3 id="totalSent" style="margin: 10px 0;">-</h3>
+                            <p style="color: #666; margin: 0;">Emails envoyés</p>
+                        </div>
+                        <div style="background: #e8f5e9; padding: 15px; border-radius: 8px; text-align: center;">
+                            <i class="fas fa-check-circle" style="font-size: 2em; color: #388e3c;"></i>
+                            <h3 id="successRate" style="margin: 10px 0;">-</h3>
+                            <p style="color: #666; margin: 0;">Taux de succès</p>
+                        </div>
+                        <div style="background: #fff3e0; padding: 15px; border-radius: 8px; text-align: center;">
+                            <i class="fas fa-list" style="font-size: 2em; color: #f57c00;"></i>
+                            <h3 id="totalLists" style="margin: 10px 0;">-</h3>
+                            <p style="color: #666; margin: 0;">Listes créées</p>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -312,18 +215,19 @@ Imam Coban</textarea>
                 HyperEmail - Envoi automatique d'emails
             </p>
             <p style="margin: 10px 0;">
-                <a href="privacy.html" style="color: var(--text-secondary); margin: 0 10px;"><i class="fas fa-shield-alt"></i> Confidentialité</a>
-                <a href="contact.html" style="color: var(--text-secondary); margin: 0 10px;"><i class="fas fa-envelope"></i> Contact</a>
-                <a href="support.html" style="color: var(--text-secondary); margin: 0 10px;"><i class="fas fa-life-ring"></i> Assistance</a>
-            </p>
-            <p class="copyright">
-                <i class="fas fa-copyright"></i>
-                2025 <a href="https://webconsulting.vercel.app" target="_blank" rel="noopener noreferrer">WebConsulting</a> - Tous droits réservés
+                <a href="privacy.html" style="color: var(--text-secondary); margin: 0 10px;">
+                    <i class="fas fa-shield-alt"></i> Confidentialité
+                </a>
+                <a href="contact.html" style="color: var(--text-secondary); margin: 0 10px;">
+                    <i class="fas fa-envelope"></i> Contact
+                </a>
+                <a href="support.html" style="color: var(--text-secondary); margin: 0 10px;">
+                    <i class="fas fa-life-ring"></i> Assistance
+                </a>
             </p>
         </footer>
     </div>
 
-    <script src="app.js"></script>
-    <script src="lists.js"></script>
+    <script src="app-simple.js"></script>
 </body>
 </html>

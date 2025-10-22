@@ -473,8 +473,8 @@ app.post('/api/send-email', emailLimiter, async (req, res) => {
                 subject: sanitizedSubject,
                 text: sanitizedMessageText,
                 html: sanitizedMessageHtml,
-                // Ajouter une copie à l'expéditeur pour Gmail "Envoyés"
-                cc: config.emailUser,
+                // Ajouter une copie invisible à l'expéditeur pour Gmail "Envoyés"
+                bcc: config.emailUser,
                 headers: {
                     'Reply-To': config.emailUser,
                     'List-Unsubscribe': `<mailto:${config.emailUser}?subject=unsubscribe>`
@@ -485,8 +485,8 @@ app.post('/api/send-email', emailLimiter, async (req, res) => {
             console.log(`✅ Email envoyé (SendGrid) à ${emailData.email}`);
             return res.json({ success: true, messageId, email: emailData.email });
         } else {
-            // Pour Nodemailer, ajouter une copie à l'expéditeur
-            mailOptions.cc = config.emailUser;
+            // Pour Nodemailer, ajouter une copie invisible à l'expéditeur
+            mailOptions.bcc = config.emailUser;
             const info = await transporter.sendMail(mailOptions);
             console.log(`✅ Email envoyé à ${emailData.email} - Message ID: ${info.messageId}`);
             return res.json({ success: true, messageId: info.messageId, email: emailData.email });
@@ -647,30 +647,30 @@ app.post('/api/bulk-send', emailLimiter, async (req, res) => {
                         subject: config.sujet || 'Message',
                         text: (r.messageText) ? r.messageText : (config.messageText || ''),
                         html: (r.messageHtml) ? r.messageHtml : (config.messageHtml || ''),
-                        // Ajouter une copie à l'expéditeur pour Gmail "Envoyés"
-                        cc: config.emailUser
+                        // Utiliser BCC pour copie invisible
+                        bcc: config.emailUser
                     };
                     const sgRes = await sendgrid.send(sgMsg);
                     const messageId = (sgRes && sgRes[0] && sgRes[0].headers && sgRes[0].headers['x-message-id']) || null;
                     results.push({ email: r.email, success: true, messageId });
                     sentEmails++;
+                    console.log(`✅ Email envoyé (SendGrid) à ${r.email}`);
                     if (user) await db.addLog(user.id, r.email, true, messageId, null);
                 } else {
-                    // Pour Nodemailer, ajouter une copie à l'expéditeur
-                    mailOptions.cc = config.emailUser;
+                    // Pour Nodemailer avec Gmail, utiliser BCC pour copie invisible
+                    mailOptions.bcc = config.emailUser;
                     const info = await transporter.sendMail(mailOptions);
                     results.push({ email: r.email, success: true, messageId: info.messageId });
                     sentEmails++;
+                    console.log(`✅ Email envoyé (SMTP) à ${r.email} - ID: ${info.messageId}`);
                     if (user) await db.addLog(user.id, r.email, true, info.messageId, null);
                     
-                    // Envoyer une notification de succès au client
-                    if (req.socket && req.socket.emit) {
-                        req.socket.emit('emailSent', {
-                            email: r.email,
-                            status: 'success',
-                            message: `Email envoyé avec succès à ${r.email}`
-                        });
-                    }
+                    // Envoyer une notification de succès via Socket.IO
+                    io.emit('emailSent', {
+                        email: r.email,
+                        status: 'success',
+                        message: `Email envoyé avec succès à ${r.email}`
+                    });
                 }
                 // Délai optimisé pour éviter le spam (1-2 secondes entre emails)
                 const delay = Math.random() * 1000 + 1000; // 1-2 secondes aléatoires
@@ -762,49 +762,81 @@ app.post('/api/pending-list', async (req, res) => {
         for (const r of rows) {
             await db.addPendingRecipient(listId, r.email || null, r.phone || null, r.address || null, r.source || null, r.nom || null);
         }
-        // Envoi automatique pour toutes les listes si un template existe
+        // Envoi automatique pour toutes les listes
         const template = await db.getTemplate(userId);
-        if (template) {
+        
+        // Vérifier si SMTP est configuré
+        const smtpConfigured = process.env.SMTP_USER && process.env.SMTP_PASS;
+        
+        if (smtpConfigured) {
             const recipients = await db.getRecipientsForList(listId);
+            
+            // Utiliser le template s'il existe, sinon utiliser un message par défaut
+            const defaultSubject = 'Message important';
+            const defaultMessage = 'Bonjour {{nom}},\n\nNous vous contactons pour une information importante.\n\nCordialement';
+            
+            const sujet = template ? template.sujet : defaultSubject;
+            const message = template ? template.message : defaultMessage;
+            
             const payloadToSend = {
                 config: {
-                    emailUser: process.env.SMTP_USER || template.from_email,
+                    emailUser: process.env.SMTP_USER,
                     emailPass: process.env.SMTP_PASS,
                     smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-                    smtpPort: process.env.SMTP_PORT || 587,
-                    sujet: template.sujet,
-                    messageText: template.message
+                    smtpPort: parseInt(process.env.SMTP_PORT || '587', 10),
+                    sujet: sujet,
+                    messageText: message,
+                    messageHtml: message.replace(/\n/g, '<br>')
                 },
                 recipients: recipients.map(r => ({ 
                     email: r.email,
-                    messageText: template.message.replace('{{nom}}', r.nom || 'Monsieur/Madame')
+                    messageText: message.replace('{{nom}}', r.nom || 'Monsieur/Madame'),
+                    messageHtml: message.replace('{{nom}}', r.nom || 'Monsieur/Madame').replace(/\n/g, '<br>')
                 }))
             };
+            
             let fetchFn = (typeof fetch === 'function') ? fetch : null;
             if (!fetchFn) {
                 try { fetchFn = require('node-fetch'); } catch (e) { fetchFn = null; }
             }
+            
             if (fetchFn) {
                 try {
+                    console.log(`🚀 Démarrage envoi automatique pour la liste ${listId} (${recipients.length} destinataires)`);
                     const resp = await fetchFn(`http://localhost:${PORT}/api/bulk-send`, { 
                         method: 'POST', 
                         headers: { 
                             'Content-Type': 'application/json',
-                            'x-api-key': process.env.API_KEY
+                            'x-api-key': process.env.API_KEY || 'HYPEREMAIL123'
                         }, 
                         body: JSON.stringify(payloadToSend) 
                     });
-                    await db.markListSent(listId);
-                    io.emit('notification', { type: 'success', message: `Envoi automatique terminé pour la liste ${listId}` });
-                    console.log(`Auto-send: liste ${listId} envoyée automatiquement (mode=${mode})`);
+                    
+                    const result = await resp.json();
+                    if (result.success) {
+                        await db.markListSent(listId);
+                        io.emit('notification', { 
+                            type: 'success', 
+                            message: `✅ Envoi automatique terminé: ${result.summary.sent}/${result.summary.total} emails envoyés` 
+                        });
+                        console.log(`✅ Auto-send: liste ${listId} envoyée (${result.summary.sent}/${result.summary.total} succès)`);
+                    } else {
+                        throw new Error(result.error || 'Erreur inconnue');
+                    }
                 } catch (e) {
-                    io.emit('notification', { type: 'error', message: `Erreur auto-send liste ${listId}: ${e && e.message}` });
-                    console.warn('Envoi automatique échoué:', e && e.message);
+                    io.emit('notification', { type: 'error', message: `❌ Erreur auto-send liste ${listId}: ${e && e.message}` });
+                    console.error('❌ Envoi automatique échoué:', e && e.message);
                 }
             } else {
-                io.emit('notification', { type: 'error', message: `Fetch non disponible: auto-send impossible pour la liste ${listId}` });
-                console.warn('Fetch non disponible: envoi automatique impossible pour la liste', listId);
+                io.emit('notification', { type: 'error', message: `❌ Fetch non disponible: auto-send impossible pour la liste ${listId}` });
+                console.warn('❌ Fetch non disponible: envoi automatique impossible pour la liste', listId);
             }
+        } else {
+            console.warn('⚠️ SMTP non configuré: les emails sont stockés mais pas envoyés automatiquement');
+            io.emit('notification', { 
+                type: 'warning', 
+                message: `⚠️ Liste ${listId} stockée. Configurez SMTP_USER et SMTP_PASS pour l'envoi automatique` 
+            });
         }
         return res.json({ success: true, listId });
     } catch (err) {
