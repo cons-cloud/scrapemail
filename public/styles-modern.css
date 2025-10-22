@@ -74,8 +74,8 @@ body {
 
 .header {
     text-align: center;
-    margin-bottom: 50px;
-    padding: 40px 20px;
+    margin-bottom: 30px;
+    padding: 20px;
     animation: slideDown 0.8s ease;
 }
 
@@ -88,28 +88,28 @@ body {
 }
 
 .logo i {
-    font-size: 4rem;
+    font-size: 2.5rem;
     background: var(--bg-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
     animation: float 3s ease-in-out infinite;
-    filter: drop-shadow(0 0 20px rgba(102, 126, 234, 0.5));
+    filter: drop-shadow(0 0 15px rgba(102, 126, 234, 0.4));
 }
 
 .logo h1 {
-    font-size: 3.5rem;
-    font-weight: 800;
+    font-size: 2.2rem;
+    font-weight: 700;
     background: var(--bg-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    letter-spacing: -1px;
+    letter-spacing: -0.5px;
 }
 
 .subtitle {
     color: var(--text-secondary);
-    font-size: 1.3rem;
+    font-size: 1rem;
     font-weight: 300;
 }
 
@@ -120,9 +120,9 @@ body {
 .card {
     background: var(--bg-card);
     backdrop-filter: blur(20px);
-    border-radius: 24px;
-    padding: 35px;
-    margin-bottom: 30px;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
     border: 1px solid var(--border);
     box-shadow: var(--shadow-md);
     transition: var(--transition);
@@ -138,14 +138,14 @@ body {
 .card-header {
     display: flex;
     align-items: center;
-    gap: 15px;
-    margin-bottom: 25px;
-    padding-bottom: 20px;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
 }
 
 .card-header i {
-    font-size: 1.8rem;
+    font-size: 1.3rem;
     background: var(--bg-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -153,8 +153,8 @@ body {
 }
 
 .card-header h2 {
-    font-size: 1.8rem;
-    font-weight: 700;
+    font-size: 1.3rem;
+    font-weight: 600;
     color: var(--text-primary);
 }
 
@@ -168,12 +168,11 @@ body {
 
 .info-banner {
     background: var(--bg-gradient);
-    border-radius: 20px;
-    padding: 30px;
+    border-radius: 12px;
+    padding: 20px;
     text-align: center;
-    margin-bottom: 40px;
-    box-shadow: var(--shadow-lg), var(--shadow-glow);
-    animation: pulse 2s ease-in-out infinite;
+    margin-bottom: 25px;
+    box-shadow: var(--shadow-md);
     position: relative;
     overflow: hidden;
 }
@@ -190,15 +189,15 @@ body {
 }
 
 .info-banner h3 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 10px;
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 8px;
     position: relative;
     z-index: 1;
 }
 
 .info-banner p {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     opacity: 0.95;
     position: relative;
     z-index: 1;
@@ -210,20 +209,20 @@ body {
 
 .workflow {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 20px;
-    margin: 30px 0;
-    padding: 25px;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+    padding: 15px;
     background: var(--bg-card);
-    border-radius: 20px;
+    border-radius: 12px;
     border: 1px solid var(--border);
 }
 
 .workflow-step {
     text-align: center;
-    padding: 20px;
+    padding: 12px;
     background: rgba(255, 255, 255, 0.03);
-    border-radius: 16px;
+    border-radius: 10px;
     transition: var(--transition);
 }
 
@@ -233,12 +232,12 @@ body {
 }
 
 .workflow-step i {
-    font-size: 3rem;
+    font-size: 2rem;
     background: var(--bg-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    margin-bottom: 15px;
+    margin-bottom: 8px;
     display: block;
 }
 
@@ -259,7 +258,7 @@ body {
    ============================================ */
 
 .form-group {
-    margin-bottom: 25px;
+    margin-bottom: 15px;
 }
 
 .form-group label {
@@ -281,12 +280,12 @@ input[type="email"],
 textarea,
 select {
     width: 100%;
-    padding: 14px 18px;
+    padding: 10px 14px;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 8px;
     color: var(--text-primary);
-    font-size: 1rem;
+    font-size: 0.95rem;
     transition: var(--transition);
     font-family: inherit;
 }
@@ -302,8 +301,8 @@ select:focus {
 
 textarea {
     resize: vertical;
-    min-height: 150px;
-    line-height: 1.6;
+    min-height: 120px;
+    line-height: 1.5;
 }
 
 /* ============================================
@@ -313,17 +312,17 @@ textarea {
 .btn {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 28px;
+    gap: 8px;
+    padding: 10px 20px;
     background: var(--bg-gradient);
     color: white;
     border: none;
-    border-radius: 12px;
-    font-size: 1rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
     transition: var(--transition);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-sm);
     text-decoration: none;
 }
 
@@ -414,8 +413,8 @@ textarea {
 
 .stat-card {
     background: rgba(255, 255, 255, 0.03);
-    padding: 25px;
-    border-radius: 16px;
+    padding: 15px;
+    border-radius: 12px;
     text-align: center;
     transition: var(--transition);
     border: 1px solid var(--border);
@@ -427,15 +426,15 @@ textarea {
 }
 
 .stat-card i {
-    font-size: 3rem;
-    margin-bottom: 15px;
+    font-size: 2rem;
+    margin-bottom: 10px;
     display: block;
 }
 
 .stat-card h3 {
-    font-size: 2.5rem;
+    font-size: 1.8rem;
     font-weight: 700;
-    margin: 10px 0;
+    margin: 8px 0;
     background: var(--bg-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -444,7 +443,7 @@ textarea {
 
 .stat-card p {
     color: var(--text-muted);
-    font-size: 1rem;
+    font-size: 0.9rem;
 }
 
 /* ============================================
